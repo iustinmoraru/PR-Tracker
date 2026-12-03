@@ -15,10 +15,8 @@ import com.iustinmoraru.prtracker.data.workout.SaveResult
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
-import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.domain.validation.WorkoutError
 import com.iustinmoraru.prtracker.domain.validation.WorkoutValidator
-import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,7 +30,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** Emitted once the workout was written, so the activity can close and notify. */
-data class SavedEvent(val result: SaveResult, val newRecords: List<Exercise>)
+data class SavedEvent(val result: SaveResult)
 
 data class EditorUiState(
     val isLoading: Boolean = true,
@@ -55,7 +53,6 @@ data class EditorUiState(
  */
 class WorkoutEditorViewModel(
     private val repository: WorkoutRepository,
-    private val notifier: RecordNotifier,
     private val libraryRepository: ExerciseLibraryRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -166,13 +163,9 @@ class WorkoutEditorViewModel(
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
-            // Compare against the history *before* saving, to detect newly beaten records.
-            val history = runCatching { repository.observeWorkouts().first() }.getOrDefault(emptyList())
             repository.save(workout)
                 .onSuccess { (_, result) ->
-                    val records = WorkoutStats.newRecords(history, workout)
-                    notifier.notifyNewRecords(records)
-                    _uiState.update { it.copy(isSaving = false, hasChanges = false, saved = SavedEvent(result, records)) }
+                    _uiState.update { it.copy(isSaving = false, hasChanges = false, saved = SavedEvent(result)) }
                 }
                 .onFailure { _uiState.update { it.copy(isSaving = false, saveFailed = true) } }
         }
@@ -184,7 +177,6 @@ class WorkoutEditorViewModel(
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
                 WorkoutEditorViewModel(
                     app.container.workoutRepository,
-                    app.container.notifier,
                     app.container.exerciseLibrary,
                     createSavedStateHandle(),
                 )

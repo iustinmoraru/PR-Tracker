@@ -106,6 +106,7 @@ fun IconSquareButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val colors = PrTheme.colors
     val shape = RoundedCornerShape(14.dp)
@@ -115,10 +116,15 @@ fun IconSquareButton(
             .clip(shape)
             .background(colors.card)
             .border(1.dp, colors.border, shape)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) colors.textSecondary else colors.textMuted.copy(alpha = 0.35f),
+            modifier = Modifier.size(20.dp),
+        )
         if (badge) {
             Box(
                 Modifier

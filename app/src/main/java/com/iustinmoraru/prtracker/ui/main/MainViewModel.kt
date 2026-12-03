@@ -15,7 +15,6 @@ import com.iustinmoraru.prtracker.data.session.ActiveSessionStore
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
-import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,11 +43,6 @@ data class Dashboard(
     val weeklyGoal: Int = SettingsRepository.DEFAULT_WEEKLY_GOAL,
     val streakWeeks: Int = 0,
     val completedThisMonth: Int = 0,
-    val completedLastMonth: Int = 0,
-    val totalMinutes: Int = 0,
-    val completedCount: Int = 0,
-    val minutesLast7Days: List<Int> = List(7) { 0 },
-    val records: List<PersonalRecord> = emptyList(),
 ) {
     /** Workouts still needed this week to reach the goal (0 when reached). */
     val remainingForGoal: Int
@@ -116,11 +110,6 @@ class MainViewModel(
             weeklyGoal = weeklyGoal,
             streakWeeks = WorkoutStats.weekStreak(workouts, today),
             completedThisMonth = WorkoutStats.completedInMonth(workouts, YearMonth.from(today)),
-            completedLastMonth = WorkoutStats.completedInMonth(workouts, YearMonth.from(today).minusMonths(1)),
-            totalMinutes = WorkoutStats.totalMinutes(workouts),
-            completedCount = workouts.count { it.isCompleted },
-            minutesLast7Days = WorkoutStats.minutesLast7Days(workouts, today),
-            records = WorkoutStats.personalRecords(workouts),
         )
     }
 

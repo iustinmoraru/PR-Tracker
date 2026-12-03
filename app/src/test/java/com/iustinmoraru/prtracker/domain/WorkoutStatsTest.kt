@@ -7,7 +7,6 @@ import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
@@ -27,35 +26,6 @@ class WorkoutStatsTest {
         status = if (done) WorkoutStatus.COMPLETED else WorkoutStatus.PLANNED,
         exercises = exercises.toList(),
     )
-
-    @Test
-    fun `personal record is the heaviest completed set`() {
-        val workouts = listOf(
-            workout("1", today.minusDays(10), bench(60.0)),
-            workout("2", today.minusDays(3), bench(70.0)),
-            workout("3", today, bench(90.0), done = false), // planned: does not count
-        )
-        val record = WorkoutStats.personalRecords(workouts).single()
-        assertEquals(70.0, record.weightKg, 0.0)
-        assertEquals("2", record.workoutId)
-    }
-
-    @Test
-    fun `same weight with more reps is a better record`() {
-        val workouts = listOf(
-            workout("1", today.minusDays(5), bench(80.0, reps = 5)),
-            workout("2", today.minusDays(1), bench(80.0, reps = 6)),
-        )
-        assertEquals("2", WorkoutStats.personalRecords(workouts).single().workoutId)
-    }
-
-    @Test
-    fun `new records are detected only when beating a previous best`() {
-        val history = listOf(workout("1", today.minusDays(7), bench(60.0)))
-        assertEquals(1, WorkoutStats.newRecords(history, workout("2", today, bench(62.5))).size)
-        assertTrue(WorkoutStats.newRecords(history, workout("2", today, bench(60.0))).isEmpty())
-        assertTrue(WorkoutStats.newRecords(emptyList(), workout("2", today, bench(100.0))).isEmpty())
-    }
 
     @Test
     fun `week streak counts consecutive active weeks`() {
@@ -105,15 +75,6 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun `record uses the best set of a workout with different weights`() {
-        val ramp = Exercise.performed(bench(0.0), listOf(SetEntry(10, 60.0), SetEntry(5, 80.0)))
-        val workouts = listOf(workout("1", LocalDate.of(2026, 11, 2), ramp))
-        val record = WorkoutStats.personalRecords(workouts).single()
-        assertEquals(80.0, record.weightKg, 0.0)
-        assertEquals(5, record.reps)
-    }
-
-    @Test
     fun `this week runs from Monday to Sunday`() {
         val workouts = listOf(
             workout("mon", LocalDate.of(2026, 11, 23), bench(50.0)),
@@ -124,14 +85,39 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun `cardio records are measured by distance`() {
-        val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
+    fun `week summary counts only completed workouts of that week`() {
+        val monday = LocalDate.of(2026, 11, 23)
         val workouts = listOf(
-            workout("1", today.minusDays(3), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)),
-            workout("2", today, Exercise.performedCardio(run, minutes = 25, distanceKm = 5.5)),
+            workout("mon", monday, bench(50.0)),
+            workout("wed", monday.plusDays(2), bench(55.0)),
+            workout("planned", monday.plusDays(3), bench(55.0), done = false),
+            workout("before", monday.minusDays(1), bench(50.0)),
+            workout("after", monday.plusDays(7), bench(50.0)),
         )
-        val record = WorkoutStats.personalRecords(workouts).single()
-        assertEquals("2", record.workoutId)
-        assertEquals(5.5, record.distanceKm, 0.0)
+        val summary = WorkoutStats.weekSummary(workouts, today)
+        assertEquals(monday, summary.weekStart)
+        assertEquals(listOf("wed", "mon"), summary.completed.map { it.id })
+        assertEquals(listOf(50, 0, 50, 0, 0, 0, 0), summary.minutesPerDay)
+        assertEquals(100, summary.totalMinutes)
+        assertEquals(2, summary.activeDays)
+        assertEquals(8, summary.totalSets)
+    }
+
+    @Test
+    fun `cardio does not count towards the sets of the week`() {
+        val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
+        val workouts = listOf(workout("1", today, bench(50.0), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)))
+        assertEquals(4, WorkoutStats.weekSummary(workouts, today).totalSets)
+    }
+
+    @Test
+    fun `first week is the Monday of the oldest completed workout`() {
+        val workouts = listOf(
+            workout("1", LocalDate.of(2026, 11, 12), bench(50.0)),
+            workout("2", LocalDate.of(2026, 11, 4), bench(50.0), done = false),
+            workout("3", LocalDate.of(2026, 11, 25), bench(50.0)),
+        )
+        assertEquals(LocalDate.of(2026, 11, 9), WorkoutStats.firstWeek(workouts))
+        assertEquals(null, WorkoutStats.firstWeek(emptyList()))
     }
 }

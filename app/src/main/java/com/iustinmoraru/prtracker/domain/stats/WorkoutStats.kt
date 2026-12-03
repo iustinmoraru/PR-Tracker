@@ -1,104 +1,32 @@
 package com.iustinmoraru.prtracker.domain.stats
 
-import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.Workout
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
-/** Best performance ever recorded for one exercise. */
-data class PersonalRecord(
-    val exerciseName: String,
-    val key: String,
-    val weightKg: Double,
-    val reps: Int,
-    val date: LocalDate,
-    val workoutId: String,
-    /** Cardio records are measured by distance, then duration. */
-    val isCardio: Boolean = false,
-    val distanceKm: Double = 0.0,
-    val durationMinutes: Int = 0,
-)
-
-/** One appearance of an exercise in a completed workout (for the history screen). */
-data class ExerciseEntry(
-    val date: LocalDate,
-    val workoutId: String,
-    val workoutName: String,
-    val exercise: Exercise,
-)
+/** Everything the Progress tab shows for one Monday–Sunday week. */
+data class WeekSummary(
+    val weekStart: LocalDate,
+    /** Completed workouts of the week, newest first. */
+    val completed: List<Workout>,
+    /** Minutes trained on each day, Monday (index 0) to Sunday (index 6). */
+    val minutesPerDay: List<Int>,
+) {
+    val weekEnd: LocalDate get() = weekStart.plusDays(6)
+    val completedCount: Int get() = completed.size
+    val totalMinutes: Int get() = minutesPerDay.sum()
+    val activeDays: Int get() = minutesPerDay.count { it > 0 }
+    /** Strength and grip sets (cardio has no sets). */
+    val totalSets: Int get() = completed.sumOf { workout -> workout.exercises.filterNot { it.isCardio }.sumOf { it.sets } }
+}
 
 /**
  * Statistics computed from the user's workouts. Pure functions without Android
- * dependencies, covered by unit tests. Only completed workouts count towards records.
+ * dependencies, covered by unit tests. Only completed workouts count.
  */
 object WorkoutStats {
-
-    /**
-     * True if [a] is a better performance than [b]: heavier, or same weight with more reps.
-     * For cardio: longer distance, or same distance in more minutes.
-     */
-    private fun isBetter(a: Exercise, b: PersonalRecord): Boolean = if (a.isCardio) {
-        a.distanceKm > b.distanceKm || (a.distanceKm == b.distanceKm && a.durationMinutes > b.durationMinutes)
-    } else {
-        a.weightKg > b.weightKg || (a.weightKg == b.weightKg && a.reps > b.reps)
-    }
-
-    private val bestFirst: Comparator<Exercise> =
-        compareBy<Exercise>({ if (it.isCardio) it.distanceKm else it.weightKg }, { if (it.isCardio) it.durationMinutes else it.reps })
-
-    /** Personal record per exercise, sorted by exercise name. */
-    fun personalRecords(workouts: List<Workout>): List<PersonalRecord> {
-        val records = linkedMapOf<String, PersonalRecord>()
-        workouts.filter { it.isCompleted }.sortedBy { it.date }.forEach { workout ->
-            workout.exercises.forEach { exercise ->
-                val current = records[exercise.key]
-                if (current == null || isBetter(exercise, current)) {
-                    records[exercise.key] = PersonalRecord(
-                        exerciseName = exercise.name.trim(),
-                        key = exercise.key,
-                        weightKg = exercise.weightKg,
-                        reps = exercise.reps,
-                        date = workout.date,
-                        workoutId = workout.id,
-                        isCardio = exercise.isCardio,
-                        distanceKm = exercise.distanceKm,
-                        durationMinutes = exercise.durationMinutes,
-                    )
-                }
-            }
-        }
-        return records.values.sortedBy { it.exerciseName.lowercase() }
-    }
-
-    /**
-     * Exercises in [candidate] that beat the previous record from [others].
-     * Exercises done for the first time are not reported, to avoid a notification for everything.
-     */
-    fun newRecords(others: List<Workout>, candidate: Workout): List<Exercise> {
-        val previous = personalRecords(others.filter { it.id != candidate.id }).associateBy { it.key }
-        return candidate.exercises
-            .groupBy { it.key }
-            .mapNotNull { (key, sameExercise) ->
-                val best = sameExercise.maxWith(bestFirst)
-                val record = previous[key] ?: return@mapNotNull null
-                best.takeIf { isBetter(it, record) }
-            }
-    }
-
-    /** Keys of the exercises in [workout] that currently hold the personal record. */
-    fun recordKeysIn(workout: Workout, records: List<PersonalRecord>): Set<String> =
-        records.filter { it.workoutId == workout.id }.map { it.key }.toSet()
-
-    /** History of one exercise across completed workouts, oldest first. */
-    fun exerciseHistory(workouts: List<Workout>, key: String): List<ExerciseEntry> =
-        workouts.filter { it.isCompleted }
-            .sortedBy { it.date }
-            .flatMap { workout ->
-                workout.exercises.filter { it.key == key }
-                    .map { ExerciseEntry(workout.date, workout.id, workout.name, it) }
-            }
 
     fun startOfWeek(date: LocalDate): LocalDate =
         date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -126,17 +54,25 @@ object WorkoutStats {
         return streak
     }
 
-    fun totalMinutes(workouts: List<Workout>): Int =
-        workouts.filter { it.isCompleted }.sumOf { it.durationMinutes }
-
     /** Number of completed workouts in [month]. */
     fun completedInMonth(workouts: List<Workout>, month: YearMonth): Int =
         workouts.count { it.isCompleted && YearMonth.from(it.date) == month }
 
-    /** Minutes trained on each of the last 7 days (index 0 = six days ago, 6 = today). */
-    fun minutesLast7Days(workouts: List<Workout>, today: LocalDate): List<Int> =
-        (6 downTo 0).map { daysAgo ->
-            val day = today.minusDays(daysAgo.toLong())
-            workouts.filter { it.isCompleted && it.date == day }.sumOf { it.durationMinutes }
-        }
+    /** Summary of the week that starts on [weekStart] (a Monday). */
+    fun weekSummary(workouts: List<Workout>, weekStart: LocalDate): WeekSummary {
+        val monday = startOfWeek(weekStart)
+        val inWeek = workouts.filter { it.isCompleted && !it.date.isBefore(monday) && !it.date.isAfter(monday.plusDays(6)) }
+        return WeekSummary(
+            weekStart = monday,
+            completed = inWeek.sortedWith(compareByDescending<Workout> { it.date }.thenByDescending { it.startedAt }),
+            minutesPerDay = (0..6).map { offset ->
+                val day = monday.plusDays(offset.toLong())
+                inWeek.filter { it.date == day }.sumOf { it.durationMinutes }
+            },
+        )
+    }
+
+    /** Monday of the week of the oldest completed workout (how far back Progress can go). */
+    fun firstWeek(workouts: List<Workout>): LocalDate? =
+        workouts.filter { it.isCompleted }.minOfOrNull { it.date }?.let(::startOfWeek)
 }

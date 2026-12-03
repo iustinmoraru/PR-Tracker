@@ -79,7 +79,6 @@
 
     <string name="toast_workout_saved">Antrenament salvat.</string>
     <string name="toast_saved_offline">Salvat pe telefon. Se sincronizează când revii online.</string>
-    <string name="toast_new_record">Felicitări! PR nou: %1$s 🏆</string>
 
     <!-- Main screen -->
     <string name="brand_title">PR TRACKER</string>
@@ -97,7 +96,7 @@
     <string name="main_deleted">„%1$s” a fost șters.</string>
     <string name="main_sign_out_title">Ieși din cont?</string>
     <string name="main_sign_out_message">Datele tale rămân salvate în cloud și le regăsești la următoarea autentificare.</string>
-    <string name="main_about_text">Versiunea %1$s\n\nUrmărește-ți antrenamentele, recordurile personale și consistența la sală. Proiect pentru laboratorul de Calcul Mobil.</string>
+    <string name="main_about_text">Versiunea %1$s\n\nUrmărește-ți antrenamentele, progresul săptămânal și consistența la sală. Proiect pentru laboratorul de Calcul Mobil.</string>
 
     <string name="home_default_name">atlet</string>
     <string name="home_week">Săptămâna %1$s</string>
@@ -118,18 +117,23 @@
     <string name="progress_eyebrow">Analiză personală</string>
     <string name="progress_title">Progresul tău</string>
     <string name="progress_completed_workouts">Antrenamente finalizate</string>
-    <string name="progress_month_comparison">%1$d luna aceasta · %2$d luna trecută</string>
-    <string name="progress_records_short">PR-uri</string>
-    <string name="progress_weeks">săptămâni</string>
     <string name="progress_minutes">minute</string>
     <string name="progress_consistency">Consistență</string>
-    <string name="progress_last_7_days">Ultimele 7 zile</string>
-    <string name="progress_records_eyebrow">Recorduri personale</string>
-    <string name="progress_records_title">PR-urile tale</string>
-    <string name="progress_records_empty">Finalizează un antrenament ca să apară primele recorduri.</string>
-    <string name="record_weight_reps">%1$s kg × %2$d</string>
-    <string name="record_reps_only">%1$d rep.</string>
-    <string name="cd_chart_last_7_days">Grafic: %1$d minute de antrenament în ultimele 7 zile</string>
+    <string name="progress_minutes_per_day">Minute pe zi</string>
+    <string name="progress_sets">serii</string>
+    <string name="progress_active_days">zile active</string>
+    <string name="progress_this_week">Săptămâna aceasta</string>
+    <string name="progress_last_week">Săptămâna trecută</string>
+    <string name="progress_previous_week">Săptămâna anterioară</string>
+    <string name="progress_next_week">Săptămâna următoare</string>
+    <string name="progress_goal_suffix">din %1$d</string>
+    <string name="progress_vs_previous_more">+%1$d față de săptămâna dinainte</string>
+    <string name="progress_vs_previous_less">−%1$d față de săptămâna dinainte</string>
+    <string name="progress_vs_previous_same">La fel ca săptămâna dinainte</string>
+    <string name="progress_week_list_title">Săptămâna %1$s</string>
+    <string name="progress_empty_current_week">Niciun antrenament finalizat încă săptămâna aceasta. Pornește unul din Acasă.</string>
+    <string name="progress_empty_week">Niciun antrenament finalizat în această săptămână.</string>
+    <string name="cd_chart_week">Grafic: %1$d minute de antrenament în săptămâna aleasă</string>
 
     <string name="profile_google_account">Cont Google</string>
     <string name="profile_email_account">Cont cu email și parolă</string>
@@ -170,22 +174,10 @@
     <string name="timer_tip_text">Umerii activi, abdomenul încordat. Oprește-te dacă simți durere ascuțită.</string>
 
     <!-- Exercise history -->
-    <string name="history_eyebrow">Istoric exercițiu</string>
-    <string name="history_record">Record personal</string>
-    <string name="history_chart_eyebrow">Evoluție</string>
-    <string name="history_chart_title">Greutate pe sesiune</string>
-    <string name="history_sessions">Sesiuni</string>
-    <string name="history_empty">Nu există încă sesiuni finalizate pentru acest exercițiu.</string>
-    <string name="cd_history_chart">Grafic cu evoluția greutății la %1$s</string>
 
     <!-- Notifications -->
-    <string name="channel_records">Recorduri personale</string>
-    <string name="channel_records_desc">Te anunță când bați un record personal.</string>
     <string name="channel_timer">Deadhang timer</string>
     <string name="channel_timer_desc">Te anunță la finalul timer-ului.</string>
-    <string name="notification_record_title">🏆 Record personal nou!</string>
-    <string name="notification_record_line">%1$s: %2$s kg × %3$d</string>
-    <string name="notification_record_line_cardio">%1$s: %2$s</string>
     <string name="notification_timer_title">Deadhang finalizat</string>
     <string name="notification_timer_text">Ai ținut %1$d secunde. Priză excelentă!</string>
 
@@ -252,7 +244,6 @@
     <string name="detail_delete_title">Ștergi antrenamentul?</string>
     <string name="detail_delete_message">„%1$s” va fi șters definitiv, împreună cu exercițiile lui.</string>
     <string name="toast_workout_deleted">Antrenament șters.</string>
-    <string name="badge_pr">PR</string>
     <string name="detail_save_as_routine">Adaugă la antrenamentele mele</string>
     <string name="detail_edit">Editează antrenamentul</string>
     <string name="cd_more_options">Mai multe opțiuni</string>
@@ -262,7 +253,7 @@
     <string name="auth_eyebrow_signup">Începe progresul</string>
     <string name="auth_title_login">Intră în ritmul tău.</string>
     <string name="auth_title_signup">Creează-ți contul.</string>
-    <string name="auth_subtitle">Antrenamente, progres și recorduri personale, păstrate în siguranță în cloud.</string>
+    <string name="auth_subtitle">Antrenamente și progres săptămânal, păstrate în siguranță în cloud.</string>
     <string name="auth_google">Continuă cu Google</string>
     <string name="auth_or">sau cu email</string>
     <string name="auth_name">Nume</string>
@@ -304,11 +295,16 @@
     <string name="settings_section_goal">Obiectiv</string>
     <string name="settings_weekly_goal">Antrenamente pe săptămână</string>
     <string name="settings_section_notifications">Notificări</string>
-    <string name="settings_notifications_title">Notificări pentru recorduri</string>
-    <string name="settings_notifications_desc">Te anunțăm la un PR nou sau la finalul timer-ului</string>
+    <string name="settings_notifications_title">Notificări</string>
+    <string name="settings_notifications_desc">Te anunțăm când se termină timer-ul de deadhang</string>
     <string name="settings_section_about">Despre</string>
     <string name="settings_version">Versiunea %1$s</string>
 
+    <plurals name="progress_weeks_ago">
+        <item quantity="one">Acum %1$d săptămână</item>
+        <item quantity="few">Acum %1$d săptămâni</item>
+        <item quantity="other">Acum %1$d de săptămâni</item>
+    </plurals>
     <plurals name="weeks_short">
         <item quantity="one">%d săpt.</item>
         <item quantity="few">%d săpt.</item>

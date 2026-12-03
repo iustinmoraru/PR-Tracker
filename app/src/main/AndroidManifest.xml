@@ -47,10 +47,6 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.history.ExerciseHistoryActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".ui.session.ActiveWorkoutActivity"
             android:exported="false"
             android:launchMode="singleTop"

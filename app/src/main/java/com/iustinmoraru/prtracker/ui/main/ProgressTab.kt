@@ -1,6 +1,7 @@
 package com.iustinmoraru.prtracker.ui.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,50 +12,193 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
-import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
-import com.iustinmoraru.prtracker.ui.common.dateShort
+import com.iustinmoraru.prtracker.data.workout.Workout
+import com.iustinmoraru.prtracker.domain.stats.WeekSummary
+import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
+import com.iustinmoraru.prtracker.ui.common.weekRange
 import com.iustinmoraru.prtracker.ui.components.BarChart
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
-import com.iustinmoraru.prtracker.ui.components.IconTile
+import com.iustinmoraru.prtracker.ui.components.IconSquareButton
 import com.iustinmoraru.prtracker.ui.components.PrCard
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
-import com.iustinmoraru.prtracker.ui.theme.OnViolet
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
-import com.iustinmoraru.prtracker.ui.theme.Violet
-import com.iustinmoraru.prtracker.ui.workout.recordLabel
+import com.iustinmoraru.prtracker.ui.workout.WorkoutCard
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
-/** "Progres" tab: completed workouts, key numbers, the last 7 days and the personal records list. */
+/**
+ * "Progres" tab, one week at a time: the arrows switch between weeks (back to the first week
+ * with a workout, forward up to the current one). For the chosen week it shows the completed
+ * workouts against the weekly goal and the week before, minutes, sets, active days, minutes
+ * per day and the list of completed workouts.
+ */
 @Composable
-fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
+fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit) {
     val colors = PrTheme.colors
     val dashboard = state.dashboard
+    val currentWeek = dashboard.weekStart
+
+    // Saved as an epoch day so the chosen week survives rotation.
+    var weekEpochDay by rememberSaveable { mutableLongStateOf(currentWeek.toEpochDay()) }
+    val week = LocalDate.ofEpochDay(weekEpochDay)
+    val firstWeek = remember(state.workouts) { WorkoutStats.firstWeek(state.workouts) }
+    val summary = remember(state.workouts, week) { WorkoutStats.weekSummary(state.workouts, week) }
+    val previous = remember(state.workouts, week) { WorkoutStats.weekSummary(state.workouts, week.minusWeeks(1)) }
 
     Spacer(Modifier.height(20.dp))
     Eyebrow(stringResource(R.string.progress_eyebrow))
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.displaySmall, color = colors.textPrimary)
 
-    Spacer(Modifier.height(22.dp))
+    Spacer(Modifier.height(18.dp))
+    WeekSwitcher(
+        week = week,
+        currentWeek = currentWeek,
+        canGoBack = firstWeek != null && week.isAfter(firstWeek),
+        canGoForward = week.isBefore(currentWeek),
+        onPrevious = { weekEpochDay = week.minusWeeks(1).toEpochDay() },
+        onNext = { weekEpochDay = week.plusWeeks(1).toEpochDay() },
+        onToday = { weekEpochDay = currentWeek.toEpochDay() },
+    )
+
+    Spacer(Modifier.height(14.dp))
+    CompletedHero(summary = summary, previous = previous, weeklyGoal = dashboard.weeklyGoal)
+
+    Spacer(Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MiniStat(Icons.Rounded.Schedule, summary.totalMinutes.toString(), stringResource(R.string.progress_minutes), Modifier.weight(1f))
+        MiniStat(Icons.Rounded.Layers, summary.totalSets.toString(), stringResource(R.string.progress_sets), Modifier.weight(1f))
+        MiniStat(Icons.Rounded.CalendarMonth, "${summary.activeDays}/7", stringResource(R.string.progress_active_days), Modifier.weight(1f))
+    }
+
+    Spacer(Modifier.height(12.dp))
+    PrCard(Modifier.fillMaxWidth(), contentPadding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow(stringResource(R.string.progress_consistency))
+                Text(stringResource(R.string.progress_minutes_per_day), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            }
+            Text("${summary.activeDays * 100 / 7}%", style = MaterialTheme.typography.titleLarge, color = colors.accentText)
+        }
+        Spacer(Modifier.height(18.dp))
+        // Monday to Sunday; today's bar is highlighted when looking at the current week.
+        val today = dashboard.today
+        BarChart(
+            values = summary.minutesPerDay,
+            labels = stringArrayResource(R.array.days_letter).toList(),
+            highlightIndex = if (week == currentWeek) today.dayOfWeek.value - 1 else null,
+            contentDescription = stringResource(R.string.cd_chart_week, summary.totalMinutes),
+        )
+    }
+
+    Spacer(Modifier.height(28.dp))
+    Eyebrow(stringResource(R.string.progress_completed_workouts))
+    Text(
+        text = stringResource(R.string.progress_week_list_title, weekRange(week)),
+        style = MaterialTheme.typography.titleLarge,
+        color = colors.textPrimary,
+    )
+    Spacer(Modifier.height(12.dp))
+    if (summary.completed.isEmpty()) {
+        PrCard(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(if (week == currentWeek) R.string.progress_empty_current_week else R.string.progress_empty_week),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textMuted,
+            )
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            summary.completed.forEach { workout ->
+                WorkoutCard(workout = workout, onClick = { onOpenWorkout(workout) }, onLongClick = { onOpenWorkout(workout) })
+            }
+        }
+    }
+}
+
+/** "‹  Săptămâna aceasta · 30 NOI–6 DEC  ›"; tapping the label jumps back to this week. */
+@Composable
+private fun WeekSwitcher(
+    week: LocalDate,
+    currentWeek: LocalDate,
+    canGoBack: Boolean,
+    canGoForward: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToday: () -> Unit,
+) {
+    val colors = PrTheme.colors
+    val weeksAgo = ChronoUnit.WEEKS.between(week, currentWeek).toInt()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        IconSquareButton(
+            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+            contentDescription = stringResource(R.string.progress_previous_week),
+            onClick = onPrevious,
+            enabled = canGoBack,
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = weeksAgo != 0, role = Role.Button, onClick = onToday)
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = when (weeksAgo) {
+                    0 -> stringResource(R.string.progress_this_week)
+                    1 -> stringResource(R.string.progress_last_week)
+                    else -> pluralStringResource(R.plurals.progress_weeks_ago, weeksAgo, weeksAgo)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Text(weekRange(week), style = MaterialTheme.typography.labelMedium, color = colors.textMuted)
+        }
+        IconSquareButton(
+            icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = stringResource(R.string.progress_next_week),
+            onClick = onNext,
+            enabled = canGoForward,
+        )
+    }
+}
+
+/** Lime card: completed workouts of the week, the goal and the change since the week before. */
+@Composable
+private fun CompletedHero(summary: WeekSummary, previous: WeekSummary, weeklyGoal: Int) {
+    val difference = summary.completedCount - previous.completedCount
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -65,71 +209,42 @@ fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Eyebrow(stringResource(R.string.progress_completed_workouts), color = OnLime.copy(alpha = 0.55f))
-            Text(
-                dashboard.completedCount.toString(),
-                style = MaterialTheme.typography.headlineLarge,
-                color = OnLime,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
+                Text(summary.completedCount.toString(), style = MaterialTheme.typography.headlineLarge, color = OnLime)
+                Text(
+                    text = stringResource(R.string.progress_goal_suffix, weeklyGoal),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = OnLime.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
+                )
+            }
             Row(
                 modifier = Modifier.padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.TrendingUp, contentDescription = null, tint = OnLime, modifier = Modifier.size(14.dp))
+                Icon(
+                    imageVector = when {
+                        difference > 0 -> Icons.AutoMirrored.Rounded.TrendingUp
+                        difference < 0 -> Icons.AutoMirrored.Rounded.TrendingDown
+                        else -> Icons.AutoMirrored.Rounded.TrendingFlat
+                    },
+                    contentDescription = null,
+                    tint = OnLime,
+                    modifier = Modifier.size(14.dp),
+                )
                 Text(
-                    text = stringResource(
-                        R.string.progress_month_comparison,
-                        dashboard.completedThisMonth,
-                        dashboard.completedLastMonth,
-                    ),
+                    text = when {
+                        difference > 0 -> stringResource(R.string.progress_vs_previous_more, difference)
+                        difference < 0 -> stringResource(R.string.progress_vs_previous_less, -difference)
+                        else -> stringResource(R.string.progress_vs_previous_same)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = OnLime,
                 )
             }
         }
-        Icon(Icons.Rounded.BarChart, contentDescription = null, tint = OnLime, modifier = Modifier.size(38.dp))
-    }
-
-    Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MiniStat(Icons.Rounded.LocalFireDepartment, dashboard.streakWeeks.toString(), stringResource(R.string.progress_weeks), Modifier.weight(1f))
-        MiniStat(Icons.Rounded.EmojiEvents, dashboard.records.size.toString(), stringResource(R.string.progress_records_short), Modifier.weight(1f))
-        MiniStat(Icons.Rounded.Schedule, dashboard.totalMinutes.toString(), stringResource(R.string.progress_minutes), Modifier.weight(1f))
-    }
-
-    Spacer(Modifier.height(12.dp))
-    val activeDays = dashboard.minutesLast7Days.count { it > 0 }
-    PrCard(Modifier.fillMaxWidth(), contentPadding = 18.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Eyebrow(stringResource(R.string.progress_consistency))
-                Text(stringResource(R.string.progress_last_7_days), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-            }
-            Text("${activeDays * 100 / 7}%", style = MaterialTheme.typography.titleLarge, color = colors.accentText)
-        }
-        Spacer(Modifier.height(18.dp))
-        val letters = stringArrayResource(R.array.days_letter)
-        val labels = (6 downTo 0).map { letters[dashboard.today.minusDays(it.toLong()).dayOfWeek.value - 1] }
-        BarChart(
-            values = dashboard.minutesLast7Days,
-            labels = labels,
-            contentDescription = stringResource(R.string.cd_chart_last_7_days, dashboard.minutesLast7Days.sum()),
-        )
-    }
-
-    Spacer(Modifier.height(28.dp))
-    Eyebrow(stringResource(R.string.progress_records_eyebrow))
-    Text(stringResource(R.string.progress_records_title), style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
-    Spacer(Modifier.height(12.dp))
-    if (dashboard.records.isEmpty()) {
-        PrCard(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.progress_records_empty), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            dashboard.records.forEach { record -> RecordRow(record, onClick = { onRecordClick(record) }) }
-        }
+        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = OnLime, modifier = Modifier.size(38.dp))
     }
 }
 
@@ -140,25 +255,5 @@ private fun MiniStat(icon: ImageVector, value: String, label: String, modifier: 
         Icon(icon, contentDescription = null, tint = colors.violetText, modifier = Modifier.size(18.dp))
         Text(value, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, modifier = Modifier.padding(top = 8.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1)
-    }
-}
-
-@Composable
-private fun RecordRow(record: PersonalRecord, onClick: () -> Unit) {
-    val colors = PrTheme.colors
-    PrCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), contentPadding = 12.dp, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(Icons.Rounded.EmojiEvents, background = Violet, tint = OnViolet, size = 42.dp, iconSize = 21.dp)
-            Column(Modifier.weight(1f)) {
-                Text(record.exerciseName, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(dateShort(record.date) + " ${record.date.year}", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-            }
-            Text(
-                text = recordLabel(record),
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.accentText,
-            )
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.textMuted)
-        }
     }
 }

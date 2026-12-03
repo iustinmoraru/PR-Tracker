@@ -14,61 +14,29 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
-import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.ui.auth.LoginActivity
-import com.iustinmoraru.prtracker.ui.common.Format
-
-/** Abstraction used by view models, so they do not depend on Android notification APIs. */
-interface RecordNotifier {
-    fun notifyNewRecords(exercises: List<Exercise>)
-}
 
 /**
- * Posts the app's system notifications: new personal records and the end of the deadhang timer.
+ * Posts the app's system notifications (the end of the deadhang timer).
  * Nothing is shown when the user disabled notifications in Settings or denied the permission.
  */
 class AppNotifier(
     private val context: Context,
     private val settings: SettingsRepository,
-) : RecordNotifier {
+) {
 
     /** Creates the notification channels (required on Android 8+). Safe to call repeatedly. */
     fun createChannels() {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.createNotificationChannels(
-            listOf(
-                NotificationChannel(
-                    CHANNEL_RECORDS,
-                    context.getString(R.string.channel_records),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = context.getString(R.string.channel_records_desc) },
-                NotificationChannel(
-                    CHANNEL_TIMER,
-                    context.getString(R.string.channel_timer),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = context.getString(R.string.channel_timer_desc) },
-            )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_TIMER,
+                context.getString(R.string.channel_timer),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = context.getString(R.string.channel_timer_desc) },
         )
-    }
-
-    override fun notifyNewRecords(exercises: List<Exercise>) {
-        if (exercises.isEmpty()) return
-        val lines = exercises.joinToString("\n") { exercise ->
-            when {
-                exercise.isCardio && exercise.distanceKm > 0 ->
-                    context.getString(R.string.notification_record_line_cardio, exercise.name, Format.weight(exercise.distanceKm) + " km")
-                exercise.isCardio ->
-                    context.getString(R.string.notification_record_line_cardio, exercise.name, "${exercise.durationMinutes} min")
-                else ->
-                    context.getString(R.string.notification_record_line, exercise.name, Format.weight(exercise.weightKg), exercise.reps)
-            }
-        }
-        post(
-            id = NOTIFICATION_RECORD,
-            channel = CHANNEL_RECORDS,
-            title = context.getString(R.string.notification_record_title),
-            text = lines,
-        )
+        // Personal records were removed in 1.4; drop their channel from existing installs.
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_RECORDS)
     }
 
     fun notifyTimerFinished(seconds: Int) {
@@ -113,9 +81,8 @@ class AppNotifier(
     }
 
     private companion object {
-        const val CHANNEL_RECORDS = "records"
+        const val LEGACY_CHANNEL_RECORDS = "records"
         const val CHANNEL_TIMER = "timer"
-        const val NOTIFICATION_RECORD = 1
         const val NOTIFICATION_TIMER = 2
     }
 }

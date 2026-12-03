@@ -16,10 +16,7 @@ import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.data.workout.Workout
-import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
-import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
-import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,7 +47,6 @@ data class ActiveWorkoutUiState(
     val error: SessionError? = null,
     /** Id of the saved workout once the session is finished. */
     val savedWorkoutId: String? = null,
-    val newRecords: List<Exercise> = emptyList(),
     /** The user abandoned the workout; the screen closes. */
     val discarded: Boolean = false,
 ) {
@@ -67,18 +63,16 @@ data class ActiveWorkoutUiState(
 /**
  * Runs a workout started from a routine: counts the elapsed time and records the weight and
  * reps the user types for every set. On finish it saves a completed workout, so it shows up
- * in the history, progress and personal records.
+ * in the history and in the weekly progress.
  *
  * Every change is written to [ActiveSessionStore] on the device, so the workout survives
  * leaving the screen, closing the app or a restart, and can be resumed from Home.
  */
 class ActiveWorkoutViewModel(
     private val routineRepository: RoutineRepository,
-    private val workoutRepository: WorkoutRepository,
     private val sessionRepository: WorkoutSessionRepository,
     private val sessionStore: ActiveSessionStore,
     private val userId: String?,
-    private val notifier: RecordNotifier,
     savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -210,15 +204,12 @@ class ActiveWorkoutViewModel(
 
         _uiState.update { it.copy(isFinishing = true, error = null) }
         viewModelScope.launch {
-            val history = runCatching { workoutRepository.observeWorkouts().first() }.getOrDefault(emptyList())
             // Workout and routine update are written together (one Firestore batch).
             sessionRepository.finish(workout, newTargets)
                 .onSuccess { (id, _) ->
-                    val records = WorkoutStats.newRecords(history, workout)
-                    notifier.notifyNewRecords(records)
                     ended = true
                     sessionStore.clear()
-                    _uiState.update { it.copy(isFinishing = false, savedWorkoutId = id, newRecords = records) }
+                    _uiState.update { it.copy(isFinishing = false, savedWorkoutId = id) }
                 }
                 .onFailure {
                     _uiState.update { it.copy(isFinishing = false, error = SessionError.SAVE_FAILED) }
@@ -282,11 +273,9 @@ class ActiveWorkoutViewModel(
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
                 ActiveWorkoutViewModel(
                     routineRepository = app.container.routineRepository,
-                    workoutRepository = app.container.workoutRepository,
                     sessionRepository = app.container.workoutSessionRepository,
                     sessionStore = app.container.activeSessionStore,
                     userId = app.container.authRepository.currentUser?.uid,
-                    notifier = app.container.notifier,
                     savedStateHandle = createSavedStateHandle(),
                 )
             }

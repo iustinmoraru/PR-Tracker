@@ -30,7 +30,7 @@ data class SetEntry(val reps: Int, val weightKg: Double)
  * One exercise inside a workout or routine, e.g. Bench press: 10 × 60 kg, 8 × 65 kg, 6 × 70 kg.
  *
  * In a performed workout [setEntries] holds every set; [sets] is their count and [reps] /
- * [weightKg] describe the best set (used for personal records). In a routine [sets] and
+ * [weightKg] describe the best (heaviest) set. In a routine [sets] and
  * [weightKg] are the targets and [setEntries] keeps the last session's sets as hints.
  * Workouts saved before per-set data existed have no [setEntries] and use [sets] × [reps].
  *

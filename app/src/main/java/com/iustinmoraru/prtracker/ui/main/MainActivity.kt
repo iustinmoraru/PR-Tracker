@@ -16,7 +16,6 @@ import com.iustinmoraru.prtracker.ui.auth.LoginActivity
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
 import com.iustinmoraru.prtracker.ui.editor.WorkoutEditorActivity
-import com.iustinmoraru.prtracker.ui.history.ExerciseHistoryActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 import com.iustinmoraru.prtracker.ui.session.ActiveWorkoutActivity
 import com.iustinmoraru.prtracker.ui.settings.SettingsActivity
@@ -54,7 +53,6 @@ class MainActivity : ThemedActivity() {
             editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
             editWorkout = { startActivity(WorkoutEditorActivity.intent(this, it.id)) },
-            openRecord = { startActivity(ExerciseHistoryActivity.intent(this, it)) },
             openSettings = { startActivity(SettingsActivity.intent(this)) },
         )
 

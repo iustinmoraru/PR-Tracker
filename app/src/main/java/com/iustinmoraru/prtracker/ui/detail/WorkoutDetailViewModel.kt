@@ -10,20 +10,16 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
-import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class DetailUiState(
     val isLoading: Boolean = true,
     val workout: Workout? = null,
-    /** Exercises of this workout that currently hold the user's personal record. */
-    val recordKeys: Set<String> = emptySet(),
     val loadFailed: Boolean = false,
     val isBusy: Boolean = false,
     val deleted: Boolean = false,
@@ -45,17 +41,11 @@ class WorkoutDetailViewModel(
     init {
         viewModelScope.launch {
             // Live: edits made in the editor show up here immediately.
-            combine(repository.observeWorkout(workoutId), repository.observeWorkouts()) { workout, all -> workout to all }
+            repository.observeWorkout(workoutId)
                 .catch { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
-                .collect { (workout, all) ->
-                    val records = WorkoutStats.personalRecords(all)
+                .collect { workout ->
                     _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            workout = workout,
-                            loadFailed = workout == null && !it.deleted,
-                            recordKeys = workout?.let { w -> WorkoutStats.recordKeysIn(w, records) }.orEmpty(),
-                        )
+                        it.copy(isLoading = false, workout = workout, loadFailed = workout == null && !it.deleted)
                     }
                 }
         }

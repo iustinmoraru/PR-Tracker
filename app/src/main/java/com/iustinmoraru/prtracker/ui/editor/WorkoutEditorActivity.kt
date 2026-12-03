@@ -53,8 +53,6 @@ class WorkoutEditorActivity : ThemedActivity() {
 
     private fun onSaved(event: SavedEvent) {
         val message = when {
-            event.newRecords.isNotEmpty() ->
-                getString(R.string.toast_new_record, event.newRecords.joinToString { it.name })
             event.result == SaveResult.PENDING_SYNC -> getString(R.string.toast_saved_offline)
             else -> getString(R.string.toast_workout_saved)
         }

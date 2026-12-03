@@ -45,12 +45,7 @@ class ActiveWorkoutActivity : ThemedActivity() {
 
             LaunchedEffect(state.savedWorkoutId) {
                 val workoutId = state.savedWorkoutId ?: return@LaunchedEffect
-                val message = if (state.newRecords.isNotEmpty()) {
-                    getString(R.string.toast_new_record, state.newRecords.joinToString { it.name })
-                } else {
-                    getString(R.string.toast_session_saved)
-                }
-                Toast.makeText(this@ActiveWorkoutActivity, message, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ActiveWorkoutActivity, getString(R.string.toast_session_saved), Toast.LENGTH_LONG).show()
                 startActivity(WorkoutDetailActivity.intent(this@ActiveWorkoutActivity, workoutId))
                 finish()
             }

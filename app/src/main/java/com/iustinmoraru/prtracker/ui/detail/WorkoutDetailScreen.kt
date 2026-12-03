@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -142,7 +140,6 @@ fun WorkoutDetailScreen(
                 }
                 else -> WorkoutContent(
                     workout = workout,
-                    recordKeys = state.recordKeys,
                     onEdit = { onEdit(workout.id) },
                 )
             }
@@ -183,7 +180,6 @@ private fun timeRange(workout: Workout): String? {
 @Composable
 private fun WorkoutContent(
     workout: Workout,
-    recordKeys: Set<String>,
     onEdit: () -> Unit,
 ) {
     val colors = PrTheme.colors
@@ -227,7 +223,7 @@ private fun WorkoutContent(
     Spacer(Modifier.height(10.dp))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         workout.exercises.forEach { exercise ->
-            ExerciseDetailRow(exercise, isRecord = exercise.key in recordKeys)
+            ExerciseDetailRow(exercise)
         }
     }
 
@@ -251,7 +247,7 @@ private fun WorkoutContent(
 }
 
 @Composable
-private fun ExerciseDetailRow(exercise: Exercise, isRecord: Boolean) {
+private fun ExerciseDetailRow(exercise: Exercise) {
     val colors = PrTheme.colors
     val style = exercise.category.style
     PrCard(Modifier.fillMaxWidth(), contentPadding = 11.dp, shape = RoundedCornerShape(18.dp)) {
@@ -260,19 +256,6 @@ private fun ExerciseDetailRow(exercise: Exercise, isRecord: Boolean) {
             Column(Modifier.weight(1f)) {
                 Text(exercise.name, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(exerciseSummary(exercise), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-            }
-            if (isRecord) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.violetText.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.violetText, modifier = Modifier.size(13.dp))
-                    Text(stringResource(R.string.badge_pr), style = MaterialTheme.typography.labelSmall, color = colors.violetText)
-                }
             }
         }
     }

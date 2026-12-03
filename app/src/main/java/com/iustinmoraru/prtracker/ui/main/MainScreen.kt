@@ -72,7 +72,6 @@ import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.session.ActiveSession
 import com.iustinmoraru.prtracker.data.workout.Workout
-import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.ui.components.IconSquareButton
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
@@ -94,7 +93,6 @@ data class MainNavigation(
     val editRoutine: (Routine) -> Unit,
     val openWorkout: (Workout) -> Unit,
     val editWorkout: (Workout) -> Unit,
-    val openRecord: (PersonalRecord) -> Unit,
     val openSettings: () -> Unit,
 )
 
@@ -193,7 +191,7 @@ fun MainScreen(
                                 ),
                                 workoutActions = actions,
                             )
-                            MainTab.PROGRESS -> ProgressTab(state, onRecordClick = navigation.openRecord)
+                            MainTab.PROGRESS -> ProgressTab(state, onOpenWorkout = navigation.openWorkout)
                             MainTab.PROFILE -> ProfileTab(
                                 state = state,
                                 onOpenSettings = navigation.openSettings,
