@@ -34,7 +34,7 @@ data class EditorUiState(
     val name: String = "",
     val date: LocalDate = LocalDate.now(),
     val durationMinutes: Int = 50,
-    val isCompleted: Boolean = false,
+    val isCompleted: Boolean = true,
     val notes: String = "",
     val exercises: List<Exercise> = emptyList(),
     val error: WorkoutError? = null,

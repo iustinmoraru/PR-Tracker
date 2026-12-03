@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.editor.WorkoutEditorActivity
+import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 
 /** Details of a single workout: exercises, volume, PR badges and actions. */
 class WorkoutDetailActivity : ThemedActivity() {
@@ -37,6 +38,7 @@ class WorkoutDetailActivity : ThemedActivity() {
                 state = state,
                 onBack = ::finish,
                 onEdit = { id -> startActivity(WorkoutEditorActivity.intent(this, id)) },
+                onSaveAsRoutine = { id -> startActivity(RoutineEditorActivity.fromWorkout(this, id)) },
                 onToggleStatus = viewModel::toggleStatus,
                 onDelete = viewModel::delete,
                 onMessageShown = viewModel::onMessageShown,

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -73,6 +74,7 @@ fun WorkoutDetailScreen(
     state: DetailUiState,
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
+    onSaveAsRoutine: (String) -> Unit,
     onToggleStatus: () -> Unit,
     onDelete: () -> Unit,
     onMessageShown: () -> Unit,
@@ -122,6 +124,14 @@ fun WorkoutDetailScreen(
                                     onClick = {
                                         menuOpen = false
                                         onEdit(workout.id)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.detail_save_as_routine)) },
+                                    leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onSaveAsRoutine(workout.id)
                                     },
                                 )
                                 DropdownMenuItem(

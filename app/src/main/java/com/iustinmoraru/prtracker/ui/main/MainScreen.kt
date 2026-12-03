@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.BuildConfig
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.ui.components.IconSquareButton
@@ -85,7 +87,11 @@ enum class MainTab { HOME, PROGRESS, TIMER, PROFILE }
 
 /** Navigation callbacks that leave the main screen. Implemented by [MainActivity]. */
 data class MainNavigation(
-    val addWorkout: () -> Unit,
+    val newRoutine: () -> Unit,
+    val startRoutine: (Routine) -> Unit,
+    val editRoutine: (Routine) -> Unit,
+    /** Manually log a workout done without the live session. */
+    val logWorkout: () -> Unit,
     val openWorkout: (Workout) -> Unit,
     val editWorkout: (Workout) -> Unit,
     val openRecord: (PersonalRecord) -> Unit,
@@ -98,6 +104,7 @@ fun MainScreen(
     navigation: MainNavigation,
     onToggleStatus: (Workout) -> Unit,
     onDelete: (Workout) -> Unit,
+    onDeleteRoutine: (Routine) -> Unit,
     onSignOut: () -> Unit,
     onMessageShown: () -> Unit,
     timerContent: @Composable (bottomPadding: Dp) -> Unit,
@@ -106,6 +113,7 @@ fun MainScreen(
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var pendingDelete by remember { mutableStateOf<Workout?>(null) }
+    var pendingRoutineDelete by remember { mutableStateOf<Routine?>(null) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -124,6 +132,7 @@ fun MainScreen(
             is MainMessage.StatusChanged ->
                 context.getString(if (message.completed) R.string.detail_marked_done else R.string.detail_marked_planned)
             is MainMessage.Deleted -> context.getString(R.string.main_deleted, message.name)
+            is MainMessage.RoutineDeleted -> context.getString(R.string.main_deleted, message.name)
             MainMessage.ActionFailed -> context.getString(R.string.detail_action_failed)
         }
         onMessageShown()
@@ -141,15 +150,16 @@ fun MainScreen(
         Column(Modifier.fillMaxSize()) {
             MainTopBar(
                 onSettings = navigation.openSettings,
-                onAdd = navigation.addWorkout,
+                onNewRoutine = navigation.newRoutine,
+                onLogWorkout = navigation.logWorkout,
                 onAbout = { showAbout = true },
                 onSignOut = { confirmSignOut = true },
                 onNotifications = {
-                    val next = state.dashboard.nextPlanned
-                    val text = if (next != null) {
-                        context.getString(R.string.main_next_workout, next.name)
+                    val remaining = state.dashboard.remainingForGoal
+                    val text = if (remaining == 0) {
+                        context.getString(R.string.main_goal_reached)
                     } else {
-                        context.getString(R.string.main_no_notifications)
+                        context.resources.getQuantityString(R.plurals.main_goal_remaining, remaining, remaining)
                     }
                     snackbarHostState.currentSnackbarData?.dismiss()
                     scope.launch { snackbarHostState.showSnackbar(text) }
@@ -172,7 +182,16 @@ fun MainScreen(
                             .padding(bottom = contentBottomPadding),
                     ) {
                         when (current) {
-                            MainTab.HOME -> HomeTab(state, onAdd = navigation.addWorkout, actions = actions)
+                            MainTab.HOME -> HomeTab(
+                                state = state,
+                                onNewRoutine = navigation.newRoutine,
+                                routineActions = RoutineActions(
+                                    start = navigation.startRoutine,
+                                    edit = navigation.editRoutine,
+                                    delete = { pendingRoutineDelete = it },
+                                ),
+                                workoutActions = actions,
+                            )
                             MainTab.PROGRESS -> ProgressTab(state, onRecordClick = navigation.openRecord)
                             MainTab.PROFILE -> ProfileTab(
                                 state = state,
@@ -197,7 +216,7 @@ fun MainScreen(
         BottomNavBar(
             selected = tab,
             onSelect = { tab = it },
-            onAdd = navigation.addWorkout,
+            onAdd = navigation.newRoutine,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } }
@@ -206,6 +225,18 @@ fun MainScreen(
         )
     }
 
+    pendingRoutineDelete?.let { routine ->
+        ConfirmDialog(
+            title = stringResource(R.string.main_delete_routine_title),
+            message = stringResource(R.string.main_delete_routine_message, routine.name),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                pendingRoutineDelete = null
+                onDeleteRoutine(routine)
+            },
+            onDismiss = { pendingRoutineDelete = null },
+        )
+    }
     pendingDelete?.let { workout ->
         ConfirmDialog(
             title = stringResource(R.string.detail_delete_title),
@@ -245,7 +276,8 @@ fun MainScreen(
 @Composable
 private fun MainTopBar(
     onSettings: () -> Unit,
-    onAdd: () -> Unit,
+    onNewRoutine: () -> Unit,
+    onLogWorkout: () -> Unit,
     onAbout: () -> Unit,
     onSignOut: () -> Unit,
     onNotifications: () -> Unit,
@@ -262,7 +294,8 @@ private fun MainTopBar(
         Box {
             IconSquareButton(Icons.Rounded.Menu, stringResource(R.string.cd_open_menu), { menuOpen = true })
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                MenuItem(Icons.Rounded.Add, stringResource(R.string.menu_add_workout)) { menuOpen = false; onAdd() }
+                MenuItem(Icons.Rounded.Add, stringResource(R.string.menu_new_routine)) { menuOpen = false; onNewRoutine() }
+                MenuItem(Icons.Rounded.EditCalendar, stringResource(R.string.menu_log_workout)) { menuOpen = false; onLogWorkout() }
                 MenuItem(Icons.Rounded.Settings, stringResource(R.string.settings_title)) { menuOpen = false; onSettings() }
                 MenuItem(Icons.Rounded.Info, stringResource(R.string.profile_about)) { menuOpen = false; onAbout() }
                 HorizontalDivider(color = colors.border)
@@ -328,10 +361,10 @@ private fun BottomNavBar(
                     .size(50.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Lime)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.menu_add_workout), onClick = onAdd),
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.menu_new_routine), onClick = onAdd),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.menu_add_workout), tint = OnLime, modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.menu_new_routine), tint = OnLime, modifier = Modifier.size(26.dp))
             }
         }
         NavItem(Icons.Rounded.Timer, stringResource(R.string.nav_timer), selected == MainTab.TIMER, { onSelect(MainTab.TIMER) }, Modifier.weight(1f))

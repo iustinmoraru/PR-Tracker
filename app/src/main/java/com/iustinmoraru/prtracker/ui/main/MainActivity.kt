@@ -17,6 +17,8 @@ import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
 import com.iustinmoraru.prtracker.ui.editor.WorkoutEditorActivity
 import com.iustinmoraru.prtracker.ui.history.ExerciseHistoryActivity
+import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
+import com.iustinmoraru.prtracker.ui.session.ActiveWorkoutActivity
 import com.iustinmoraru.prtracker.ui.settings.SettingsActivity
 import com.iustinmoraru.prtracker.ui.timer.TimerTab
 import com.iustinmoraru.prtracker.ui.timer.TimerViewModel
@@ -45,7 +47,10 @@ class MainActivity : ThemedActivity() {
         requestNotificationPermissionIfNeeded()
 
         val navigation = MainNavigation(
-            addWorkout = { startActivity(WorkoutEditorActivity.intent(this)) },
+            newRoutine = { startActivity(RoutineEditorActivity.intent(this)) },
+            startRoutine = { startActivity(ActiveWorkoutActivity.intent(this, it.id)) },
+            editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
+            logWorkout = { startActivity(WorkoutEditorActivity.intent(this)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
             editWorkout = { startActivity(WorkoutEditorActivity.intent(this, it.id)) },
             openRecord = { startActivity(ExerciseHistoryActivity.intent(this, it)) },
@@ -64,6 +69,7 @@ class MainActivity : ThemedActivity() {
                 navigation = navigation,
                 onToggleStatus = viewModel::toggleStatus,
                 onDelete = viewModel::delete,
+                onDeleteRoutine = viewModel::deleteRoutine,
                 onSignOut = ::signOut,
                 onMessageShown = viewModel::onMessageShown,
                 timerContent = { bottomPadding ->
