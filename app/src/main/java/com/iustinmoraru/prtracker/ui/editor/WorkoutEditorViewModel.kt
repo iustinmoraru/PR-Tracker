@@ -75,7 +75,7 @@ class WorkoutEditorViewModel(
                     date = workout.date,
                     durationMinutes = workout.durationMinutes,
                     notes = workout.notes,
-                    exercises = workout.exercises.map(ExerciseLog::fromPerformed),
+                    exercises = workout.exercises.map { ExerciseLog.fromPerformed(it) },
                 )
             }
         }
