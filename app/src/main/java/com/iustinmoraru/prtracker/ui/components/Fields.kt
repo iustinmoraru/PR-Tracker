@@ -62,6 +62,7 @@ fun AppTextField(
     isPassword: Boolean = false,
     singleLine: Boolean = true,
     enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val colors = PrTheme.colors
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -85,6 +86,7 @@ fun AppTextField(
             ),
             keyboardActions = KeyboardActions(onAny = { onImeAction() }),
             visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+            leadingIcon = leadingIcon,
             trailingIcon = if (isPassword) {
                 {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {

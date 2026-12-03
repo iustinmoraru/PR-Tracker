@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -70,7 +71,8 @@ private const val MAX_WEIGHT = 500.0
  * Bottom sheet for adding an exercise (or editing one, when [initial] is set).
  *
  * Exercises are grouped by category (Forță, Priză, Cardio). Typing a new name creates a custom
- * exercise in the selected category; the caller stores it so it appears in the list next time.
+ * exercise in the selected category, with that category's icon; the caller stores it so it
+ * appears in the list (under the same tab) next time.
  * Cardio exercises have no sets or weight (duration and distance are logged in the workout).
  * A long press on a custom exercise offers to remove it from the list ([onDeleteCustom]).
  */
@@ -108,9 +110,12 @@ fun ExerciseSheet(
         containerColor = colors.sheet,
         contentColor = colors.textPrimary,
     ) {
+        // Full height: switching to a category with fewer exercises must not make the sheet
+        // shrink and jump down; it always stays anchored at the top.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
@@ -182,6 +187,17 @@ fun ExerciseSheet(
                     showError = false
                 },
                 placeholder = stringResource(R.string.sheet_custom_placeholder),
+                // The new exercise gets the icon of the selected tab; it changes with the tab.
+                leadingIcon = {
+                    IconTile(
+                        icon = category.style.icon,
+                        background = category.style.background,
+                        tint = category.style.content,
+                        size = 30.dp,
+                        iconSize = 16.dp,
+                        cornerRadius = 9.dp,
+                    )
+                },
             )
 
             Spacer(Modifier.height(14.dp))
