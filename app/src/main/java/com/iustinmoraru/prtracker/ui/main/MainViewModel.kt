@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Snackbar messages for the main screen. */
 sealed interface MainMessage {
@@ -40,8 +41,8 @@ data class Dashboard(
     val completedThisWeek: Int = 0,
     val weeklyGoal: Int = SettingsRepository.DEFAULT_WEEKLY_GOAL,
     val streakWeeks: Int = 0,
-    val monthlyVolumeChange: Int? = null,
-    val totalVolumeKg: Double = 0.0,
+    val completedThisMonth: Int = 0,
+    val completedLastMonth: Int = 0,
     val totalMinutes: Int = 0,
     val completedCount: Int = 0,
     val minutesLast7Days: List<Int> = List(7) { 0 },
@@ -101,8 +102,8 @@ class MainViewModel(
             completedThisWeek = WorkoutStats.workoutsThisWeek(workouts, today).count { it.isCompleted },
             weeklyGoal = weeklyGoal,
             streakWeeks = WorkoutStats.weekStreak(workouts, today),
-            monthlyVolumeChange = WorkoutStats.monthlyVolumeChangePercent(workouts, today),
-            totalVolumeKg = WorkoutStats.totalVolumeKg(workouts),
+            completedThisMonth = WorkoutStats.completedInMonth(workouts, YearMonth.from(today)),
+            completedLastMonth = WorkoutStats.completedInMonth(workouts, YearMonth.from(today).minusMonths(1)),
             totalMinutes = WorkoutStats.totalMinutes(workouts),
             completedCount = workouts.count { it.isCompleted },
             minutesLast7Days = WorkoutStats.minutesLast7Days(workouts, today),

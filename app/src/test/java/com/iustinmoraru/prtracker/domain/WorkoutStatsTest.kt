@@ -6,10 +6,10 @@ import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class WorkoutStatsTest {
 
@@ -74,13 +74,23 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun `monthly volume change compares with the previous month`() {
+    fun `completed workouts are counted per month`() {
         val workouts = listOf(
-            workout("1", LocalDate.of(2026, 10, 10), bench(50.0)), // 4*8*50 = 1600
-            workout("2", LocalDate.of(2026, 11, 10), bench(55.0)), // 4*8*55 = 1760
+            workout("1", LocalDate.of(2026, 10, 10), bench(50.0)),
+            workout("2", LocalDate.of(2026, 11, 10), bench(55.0)),
+            workout("3", LocalDate.of(2026, 11, 20), bench(55.0)),
+            workout("4", LocalDate.of(2026, 11, 21), bench(55.0), done = false),
         )
-        assertEquals(10, WorkoutStats.monthlyVolumeChangePercent(workouts, today))
-        assertNull(WorkoutStats.monthlyVolumeChangePercent(emptyList(), today))
+        assertEquals(2, WorkoutStats.completedInMonth(workouts, YearMonth.of(2026, 11)))
+        assertEquals(1, WorkoutStats.completedInMonth(workouts, YearMonth.of(2026, 10)))
+    }
+
+    @Test
+    fun `performed exercise keeps the reps of every filled-in set`() {
+        val performed = Exercise.performed(bench(0.0), weightKg = 60.0, reps = listOf(10, 0, 8, 6))
+        assertEquals(listOf(10, 8, 6), performed.repsPerSet)
+        assertEquals(3, performed.sets)
+        assertEquals(10, performed.reps)
     }
 
     @Test

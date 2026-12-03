@@ -3,21 +3,16 @@ package com.iustinmoraru.prtracker.ui.common
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringArrayResource
 import com.iustinmoraru.prtracker.R
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
-import kotlin.math.roundToLong
 
-/** Number formatting with Romanian conventions (decimal comma, dot for thousands). */
+/** Number formatting with Romanian conventions (decimal comma). */
 object Format {
     private val romanian: Locale = Locale.forLanguageTag("ro-RO")
 
     /** 60.0 → "60", 62.5 → "62,5". */
     fun weight(kg: Double): String =
         if (kg % 1.0 == 0.0) kg.toLong().toString() else String.format(romanian, "%.1f", kg)
-
-    /** 12840.0 → "12.840". */
-    fun volume(kg: Double): String = NumberFormat.getIntegerInstance(romanian).format(kg.roundToLong())
 }
 
 /** "MIE" for a Wednesday. */

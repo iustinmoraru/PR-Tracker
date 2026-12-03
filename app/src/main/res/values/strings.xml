@@ -101,17 +101,16 @@
     <string name="home_empty_routines_desc">Creează-ți antrenamentul o dată, apoi doar îl pornești.</string>
     <string name="home_load_failed">Nu am putut încărca antrenamentele. Verifică conexiunea.</string>
     <string name="home_streak">serie activă</string>
-    <string name="home_monthly_volume">volum lunar</string>
+    <string name="home_this_month">luna aceasta</string>
     <string name="home_history_eyebrow">Istoric</string>
     <string name="home_history_title">Antrenamente făcute</string>
 
     <string name="progress_eyebrow">Analiză personală</string>
     <string name="progress_title">Progresul tău</string>
-    <string name="progress_total_volume">Volum total</string>
-    <string name="progress_vs_last_month">%1$d%% față de luna trecută</string>
-    <string name="progress_no_comparison">Fără date pentru luna trecută</string>
+    <string name="progress_completed_workouts">Antrenamente finalizate</string>
+    <string name="progress_month_comparison">%1$d luna aceasta · %2$d luna trecută</string>
+    <string name="progress_records_short">PR-uri</string>
     <string name="progress_weeks">săptămâni</string>
-    <string name="progress_completed">finalizate</string>
     <string name="progress_minutes">minute</string>
     <string name="progress_consistency">Consistență</string>
     <string name="progress_last_7_days">Ultimele 7 zile</string>

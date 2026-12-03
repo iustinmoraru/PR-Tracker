@@ -110,23 +110,12 @@ object WorkoutStats {
         return streak
     }
 
-    fun totalVolumeKg(workouts: List<Workout>): Double =
-        workouts.filter { it.isCompleted }.sumOf { it.totalVolumeKg }
-
     fun totalMinutes(workouts: List<Workout>): Int =
         workouts.filter { it.isCompleted }.sumOf { it.durationMinutes }
 
-    private fun volumeIn(workouts: List<Workout>, month: YearMonth): Double =
-        workouts.filter { it.isCompleted && YearMonth.from(it.date) == month }.sumOf { it.totalVolumeKg }
-
-    /** Percentage change of this month's volume compared with last month, or null without data. */
-    fun monthlyVolumeChangePercent(workouts: List<Workout>, today: LocalDate): Int? {
-        val thisMonth = YearMonth.from(today)
-        val previous = volumeIn(workouts, thisMonth.minusMonths(1))
-        if (previous <= 0.0) return null
-        val current = volumeIn(workouts, thisMonth)
-        return Math.round((current - previous) / previous * 100).toInt()
-    }
+    /** Number of completed workouts in [month]. */
+    fun completedInMonth(workouts: List<Workout>, month: YearMonth): Int =
+        workouts.count { it.isCompleted && YearMonth.from(it.date) == month }
 
     /** Minutes trained on each of the last 7 days (index 0 = six days ago, 6 = today). */
     fun minutesLast7Days(workouts: List<Workout>, today: LocalDate): List<Int> =

@@ -26,10 +26,6 @@ data class Exercise(
     val weightKg: Double,
     val repsPerSet: List<Int> = emptyList(),
 ) {
-    /** Training volume (kg) = sets × reps × weight. */
-    val volumeKg: Double
-        get() = sets * reps * weightKg
-
     /** Key used to group the same exercise across workouts ("Bench Press" == "bench press"). */
     val key: String
         get() = name.trim().lowercase(Locale.ROOT)
@@ -55,9 +51,6 @@ data class Workout(
 ) {
     val isCompleted: Boolean
         get() = status == WorkoutStatus.COMPLETED
-
-    val totalVolumeKg: Double
-        get() = exercises.sumOf { it.volumeKg }
 
     companion object {
         const val MAX_NAME_LENGTH = 80

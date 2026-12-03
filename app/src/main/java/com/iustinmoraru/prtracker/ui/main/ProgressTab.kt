@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,7 +43,7 @@ import com.iustinmoraru.prtracker.ui.theme.OnViolet
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import com.iustinmoraru.prtracker.ui.theme.Violet
 
-/** "Progres" tab: total volume, key numbers, the last 7 days and the personal records list. */
+/** "Progres" tab: completed workouts, key numbers, the last 7 days and the personal records list. */
 @Composable
 fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
     val colors = PrTheme.colors
@@ -65,9 +64,9 @@ fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Eyebrow(stringResource(R.string.progress_total_volume), color = OnLime.copy(alpha = 0.55f))
+            Eyebrow(stringResource(R.string.progress_completed_workouts), color = OnLime.copy(alpha = 0.55f))
             Text(
-                stringResource(R.string.weight_kg, Format.volume(dashboard.totalVolumeKg)),
+                dashboard.completedCount.toString(),
                 style = MaterialTheme.typography.headlineLarge,
                 color = OnLime,
                 modifier = Modifier.padding(top = 4.dp),
@@ -79,8 +78,11 @@ fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
             ) {
                 Icon(Icons.AutoMirrored.Rounded.TrendingUp, contentDescription = null, tint = OnLime, modifier = Modifier.size(14.dp))
                 Text(
-                    text = dashboard.monthlyVolumeChange?.let { stringResource(R.string.progress_vs_last_month, it) }
-                        ?: stringResource(R.string.progress_no_comparison),
+                    text = stringResource(
+                        R.string.progress_month_comparison,
+                        dashboard.completedThisMonth,
+                        dashboard.completedLastMonth,
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = OnLime,
                 )
@@ -92,7 +94,7 @@ fun ProgressTab(state: MainUiState, onRecordClick: (PersonalRecord) -> Unit) {
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MiniStat(Icons.Rounded.LocalFireDepartment, dashboard.streakWeeks.toString(), stringResource(R.string.progress_weeks), Modifier.weight(1f))
-        MiniStat(Icons.Rounded.TaskAlt, dashboard.completedCount.toString(), stringResource(R.string.progress_completed), Modifier.weight(1f))
+        MiniStat(Icons.Rounded.EmojiEvents, dashboard.records.size.toString(), stringResource(R.string.progress_records_short), Modifier.weight(1f))
         MiniStat(Icons.Rounded.Schedule, dashboard.totalMinutes.toString(), stringResource(R.string.progress_minutes), Modifier.weight(1f))
     }
 

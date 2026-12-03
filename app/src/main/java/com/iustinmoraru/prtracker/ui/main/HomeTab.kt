@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
@@ -160,9 +160,9 @@ fun HomeTab(
         )
         MetricCard(
             modifier = Modifier.weight(1f),
-            iconTile = { IconTile(Icons.AutoMirrored.Rounded.TrendingUp, background = Violet, tint = OnViolet) },
-            value = dashboard.monthlyVolumeChange?.let { if (it >= 0) "+$it%" else "$it%" } ?: "—",
-            label = stringResource(R.string.home_monthly_volume),
+            iconTile = { IconTile(Icons.Rounded.CalendarMonth, background = Violet, tint = OnViolet) },
+            value = dashboard.completedThisMonth.toString(),
+            label = stringResource(R.string.home_this_month),
         )
     }
 
