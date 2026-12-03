@@ -46,8 +46,8 @@ data class Workout(
     companion object {
         const val MAX_NAME_LENGTH = 80
         const val MAX_NOTES_LENGTH = 500
-        const val MIN_DURATION = 10
-        const val MAX_DURATION = 300
+        const val MIN_DURATION = 1
+        const val MAX_DURATION = 600
         const val MAX_EXERCISES = 20
     }
 }

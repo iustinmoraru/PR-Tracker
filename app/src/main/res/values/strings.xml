@@ -67,7 +67,7 @@
     <string name="error_workout_name_long">Numele poate avea cel mult 80 de caractere.</string>
     <string name="error_no_exercises">Adaugă cel puțin un exercițiu.</string>
     <string name="error_too_many_exercises">Un antrenament poate avea cel mult 20 de exerciții.</string>
-    <string name="error_duration">Durata trebuie să fie între 10 și 300 de minute.</string>
+    <string name="error_duration">Durata trebuie să fie între 1 și 600 de minute.</string>
     <string name="error_notes_long">Notițele pot avea cel mult 500 de caractere.</string>
     <string name="error_exercise_name">Introdu un nume valid (minim 2 caractere).</string>
 
@@ -179,6 +179,30 @@
     <string name="routine_move_down">Mută mai jos</string>
     <string name="routine_load_failed">Rutina nu mai există sau nu a putut fi încărcată.</string>
     <string name="toast_routine_saved">Rutină salvată.</string>
+
+    <!-- Live workout -->
+    <string name="session_eyebrow">În desfășurare</string>
+    <string name="session_duration">Durată</string>
+    <string name="session_progress">%1$d/%2$d seturi</string>
+    <string name="session_sets_done">%1$d din %2$d seturi făcute</string>
+    <string name="session_add_set">Adaugă un set</string>
+    <string name="session_remove_set">Elimină un set</string>
+    <string name="session_set_label">Setul %1$d</string>
+    <string name="session_set_done">Făcut</string>
+    <string name="session_set_pending">De făcut</string>
+    <string name="session_rest">Pauză</string>
+    <string name="session_skip">Sari</string>
+    <string name="session_finish">Finalizează antrenamentul</string>
+    <string name="session_finish_title">Finalizezi antrenamentul?</string>
+    <string name="session_finish_confirm">Finalizează</string>
+    <string name="session_summary_duration">Durată: %1$s</string>
+    <string name="session_summary_volume">Volum: %1$s kg</string>
+    <string name="session_update_routine">Păstrează greutățile și repetările de azi în rutină</string>
+    <string name="session_keep_going">Mai continui</string>
+    <string name="session_quit_title">Renunți la antrenament?</string>
+    <string name="session_quit_message">Seturile bifate nu vor fi salvate.</string>
+    <string name="session_error_no_sets">Bifează cel puțin un set înainte de a finaliza.</string>
+    <string name="toast_session_saved">Antrenament salvat. Îl găsești la Progres.</string>
 
     <!-- Workout details -->
     <string name="detail_eyebrow">Antrenament</string>

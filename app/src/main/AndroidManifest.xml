@@ -51,6 +51,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.session.ActiveWorkoutActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name=".ui.routine.RoutineEditorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

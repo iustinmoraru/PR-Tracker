@@ -1,10 +1,5 @@
 package com.iustinmoraru.prtracker.ui.timer
 
-import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +50,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.sensors.ShakeDetector
+import com.iustinmoraru.prtracker.ui.common.vibrate
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.ProgressRing
 import com.iustinmoraru.prtracker.ui.theme.Lime
@@ -240,18 +236,5 @@ fun TimerTab(
                 Text(stringResource(R.string.timer_tip_text), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
             }
         }
-    }
-}
-
-/** Short double vibration at the end of a hang. */
-private fun vibrate(context: Context) {
-    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-    }
-    if (vibrator?.hasVibrator() == true) {
-        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
     }
 }
