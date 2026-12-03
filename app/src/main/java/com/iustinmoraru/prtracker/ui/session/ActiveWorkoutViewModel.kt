@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
+import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.data.workout.Workout
@@ -71,6 +72,7 @@ data class ActiveWorkoutUiState(
 class ActiveWorkoutViewModel(
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository,
+    private val sessionRepository: WorkoutSessionRepository,
     private val notifier: RecordNotifier,
     private val savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -188,35 +190,16 @@ class ActiveWorkoutViewModel(
             finishedAt = finishedAt,
         )
 
+        val newTargets = if (updateRoutine) routineTargets(state.exercises) else null
+
         _uiState.update { it.copy(isFinishing = true, error = null) }
         viewModelScope.launch {
             val history = runCatching { workoutRepository.observeWorkouts().first() }.getOrDefault(emptyList())
-            workoutRepository.save(workout)
+            // Workout and routine update are written together (one Firestore batch).
+            sessionRepository.finish(workout, newTargets)
                 .onSuccess { (id, _) ->
                     val records = WorkoutStats.newRecords(history, workout)
                     notifier.notifyNewRecords(records)
-                    val newTargets = if (updateRoutine) {
-                        state.exercises.map { log ->
-                            if (log.isCardio) {
-                                // Last time's duration and distance become next time's hints.
-                                log.exercise.copy(
-                                    durationMinutes = log.minutesValue.takeIf { it > 0 } ?: log.exercise.durationMinutes,
-                                    distanceKm = log.distanceValue.takeIf { it > 0 } ?: log.exercise.distanceKm,
-                                )
-                            } else {
-                                val done = log.entries().filter { it.reps > 0 }
-                                log.exercise.copy(
-                                    sets = log.sets.size,
-                                    weightKg = log.effectiveWeight(0),
-                                    setEntries = done.ifEmpty { log.exercise.setEntries },
-                                )
-                            }
-                        }
-                    } else {
-                        null
-                    }
-                    // Not critical for the session itself: a failure here keeps the old targets.
-                    routineRepository.recordPerformed(routineId, today, newTargets)
                     listOf(KEY_STARTED_AT, KEY_PAUSED_AT, KEY_PAUSED_TOTAL, KEY_PROGRESS).forEach { savedStateHandle.remove<Any>(it) }
                     _uiState.update { it.copy(isFinishing = false, savedWorkoutId = id, newRecords = records) }
                 }
@@ -224,6 +207,26 @@ class ActiveWorkoutViewModel(
                     _uiState.update { it.copy(isFinishing = false, error = SessionError.SAVE_FAILED) }
                     resume()
                 }
+        }
+    }
+
+    /**
+     * The routine's exercises for next time: today's number of sets and today's sets (weight and
+     * reps) as starting weights and hints; for cardio, today's duration and distance.
+     */
+    private fun routineTargets(exercises: List<ExerciseLog>): List<Exercise> = exercises.map { log ->
+        if (log.isCardio) {
+            log.exercise.copy(
+                durationMinutes = log.minutesValue.takeIf { it > 0 } ?: log.exercise.durationMinutes,
+                distanceKm = log.distanceValue.takeIf { it > 0 } ?: log.exercise.distanceKm,
+            )
+        } else {
+            val done = log.entries().filter { it.reps > 0 }
+            log.exercise.copy(
+                sets = log.sets.size,
+                weightKg = log.effectiveWeight(0),
+                setEntries = done.ifEmpty { log.exercise.setEntries },
+            )
         }
     }
 
@@ -275,6 +278,7 @@ class ActiveWorkoutViewModel(
                 ActiveWorkoutViewModel(
                     routineRepository = app.container.routineRepository,
                     workoutRepository = app.container.workoutRepository,
+                    sessionRepository = app.container.workoutSessionRepository,
                     notifier = app.container.notifier,
                     savedStateHandle = createSavedStateHandle(),
                 )

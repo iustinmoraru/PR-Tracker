@@ -1,9 +1,7 @@
 package com.iustinmoraru.prtracker.data.routine
 
-import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SaveResult
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
 
 /** The signed-in user's routines (workout templates). */
 interface RoutineRepository {
@@ -17,10 +15,4 @@ interface RoutineRepository {
     suspend fun save(routine: Routine): Result<Pair<String, SaveResult>>
 
     suspend fun delete(id: String): Result<SaveResult>
-
-    /**
-     * Marks the routine as performed on [date]. When [updatedExercises] is given, the routine's
-     * targets are replaced with them, so the next session starts from the latest weights.
-     */
-    suspend fun recordPerformed(id: String, date: LocalDate, updatedExercises: List<Exercise>?): Result<SaveResult>
 }

@@ -2,6 +2,8 @@ package com.iustinmoraru.prtracker.data.workout
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -76,6 +78,9 @@ internal fun LocalDateTime.toTimestamp(): Timestamp = Timestamp(Date.from(atZone
 
 internal fun Timestamp.toLocalDateTime(): LocalDateTime =
     Instant.ofEpochMilli(toDate().time).atZone(ZoneId.systemDefault()).toLocalDateTime()
+
+internal fun workoutsOf(firestore: FirebaseFirestore, uid: String): CollectionReference =
+    firestore.collection("users").document(uid).collection("workouts")
 
 /** Firestore field names of a workout document. */
 internal object WorkoutFields {

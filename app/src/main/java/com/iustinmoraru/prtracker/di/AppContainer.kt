@@ -9,6 +9,8 @@ import com.iustinmoraru.prtracker.data.deadhang.DeadhangRepository
 import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
 import com.iustinmoraru.prtracker.data.routine.FirestoreRoutineRepository
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
+import com.iustinmoraru.prtracker.data.session.FirestoreWorkoutSessionRepository
+import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.data.workout.FirestoreWorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
@@ -44,6 +46,10 @@ class AppContainer(context: Context) {
 
     val routineRepository: RoutineRepository by lazy {
         FirestoreRoutineRepository(FirebaseFirestore.getInstance(), authRepository)
+    }
+
+    val workoutSessionRepository: WorkoutSessionRepository by lazy {
+        FirestoreWorkoutSessionRepository(FirebaseFirestore.getInstance(), authRepository)
     }
 
     val exerciseLibrary: ExerciseLibraryRepository by lazy {

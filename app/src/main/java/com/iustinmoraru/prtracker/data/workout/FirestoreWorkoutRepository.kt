@@ -88,16 +88,10 @@ class FirestoreWorkoutRepository(
         workouts(requireUid()).document(id).delete().awaitOrPending()
     }
 
-    private fun workouts(uid: String): CollectionReference =
-        firestore.collection(COLLECTION_USERS).document(uid).collection(COLLECTION_WORKOUTS)
+    private fun workouts(uid: String): CollectionReference = workoutsOf(firestore, uid)
 
     private fun requireUid(): String =
         authRepository.currentUser?.uid ?: throw IllegalStateException("No signed-in user")
-
-    private companion object {
-        const val COLLECTION_USERS = "users"
-        const val COLLECTION_WORKOUTS = "workouts"
-    }
 
     /** Returns null for documents that are missing or malformed instead of crashing. */
     private fun DocumentSnapshot.toWorkout(): Workout? {
