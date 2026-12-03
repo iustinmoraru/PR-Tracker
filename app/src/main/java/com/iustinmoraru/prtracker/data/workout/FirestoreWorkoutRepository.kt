@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * ```
  * users/{uid}/workouts/{workoutId}
  *   name, scheduledAt (Timestamp), durationMinutes, status, notes, updatedAt,
+ *   routineId?, startedAt?, finishedAt?,
  *   exercises: [{ id, name, category, sets, reps, weightKg, setList: [{ reps, weightKg }],
  *                 durationMinutes, distanceKm }]
  * ```
@@ -111,6 +112,9 @@ class FirestoreWorkoutRepository(
             status = enumValueOrDefault(getString(WorkoutFields.STATUS), WorkoutStatus.PLANNED),
             notes = getString(WorkoutFields.NOTES).orEmpty(),
             exercises = exercisesFromFirestore(get(WorkoutFields.EXERCISES)),
+            routineId = getString(WorkoutFields.ROUTINE_ID),
+            startedAt = getTimestamp(WorkoutFields.STARTED_AT)?.toLocalDateTime(),
+            finishedAt = getTimestamp(WorkoutFields.FINISHED_AT)?.toLocalDateTime(),
         )
     }
 }

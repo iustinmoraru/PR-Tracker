@@ -60,6 +60,7 @@ import com.iustinmoraru.prtracker.ui.components.SecondaryButton
 import com.iustinmoraru.prtracker.ui.editor.exerciseSummary
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
+import java.time.format.DateTimeFormatter
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import com.iustinmoraru.prtracker.ui.workout.style
 
@@ -169,6 +170,16 @@ fun WorkoutDetailScreen(
     }
 }
 
+private val clockFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+/** "18:05 – 19:12" for workouts done live; null for older or hand-edited entries. */
+@Composable
+private fun timeRange(workout: Workout): String? {
+    val start = workout.startedAt ?: return null
+    val end = workout.finishedAt ?: return null
+    return stringResource(R.string.detail_time_range, start.format(clockFormat), end.format(clockFormat))
+}
+
 @Composable
 private fun WorkoutContent(
     workout: Workout,
@@ -193,6 +204,14 @@ private fun WorkoutContent(
             color = OnLime,
             modifier = Modifier.padding(top = 4.dp),
         )
+        timeRange(workout)?.let { range ->
+            Text(
+                text = range,
+                style = MaterialTheme.typography.bodyMedium,
+                color = OnLime.copy(alpha = 0.8f),
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
         val totalSets = workout.exercises.sumOf { it.sets }
         Text(
             text = pluralStringResource(R.plurals.exercise_count, workout.exercises.size, workout.exercises.size) + " · " +

@@ -25,7 +25,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /** Why a session could not be finished. */
@@ -171,14 +173,19 @@ class ActiveWorkoutViewModel(
         }
 
         // The stopwatch is paused while the dialog is open, so this is the time shown to the user.
-        val elapsedMinutes = (state.elapsedMillis(clock()) / 60_000.0).roundToInt()
-        val today = LocalDate.now()
+        val now = clock()
+        val elapsedMinutes = (state.elapsedMillis(now) / 60_000.0).roundToInt()
+        val finishedAt = toLocalDateTime(state.pausedAtMillis ?: now)
+        val today = finishedAt.toLocalDate()
         val workout = Workout(
             name = currentRoutine.name,
             date = today,
             durationMinutes = elapsedMinutes.coerceIn(Workout.MIN_DURATION, Workout.MAX_DURATION),
             status = WorkoutStatus.COMPLETED,
             exercises = performed,
+            routineId = routineId,
+            startedAt = toLocalDateTime(state.startedAtMillis),
+            finishedAt = finishedAt,
         )
 
         _uiState.update { it.copy(isFinishing = true, error = null) }
@@ -252,6 +259,9 @@ class ActiveWorkoutViewModel(
             else -> null
         }
     }
+
+    private fun toLocalDateTime(epochMillis: Long): LocalDateTime =
+        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDateTime()
 
     companion object {
         private const val KEY_STARTED_AT = "started_at"

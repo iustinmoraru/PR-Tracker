@@ -24,6 +24,7 @@
     <string name="distance_km">%1$s km</string>
     <string name="target_cardio">Cardio · durată și distanță</string>
     <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
+    <string name="detail_time_range">%1$s – %2$s</string>
     <string name="exercise_reps_per_set">%1$s rep.</string>
     <string name="exercise_weight_reps_per_set">%1$s kg</string>
     <string name="status_done">Făcut</string>

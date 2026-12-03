@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Emitted once the workout was written, so the activity can close and notify. */
 data class SavedEvent(val result: SaveResult, val newRecords: List<Exercise>)
@@ -66,6 +67,9 @@ class WorkoutEditorViewModel(
 
     private val workoutId: String = checkNotNull(savedStateHandle[WorkoutEditorActivity.EXTRA_WORKOUT_ID])
 
+    /** The workout as loaded; keeps the fields the form does not show (routine, clock times). */
+    private var original: Workout? = null
+
     private val _uiState = MutableStateFlow(EditorUiState())
     val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
@@ -75,6 +79,7 @@ class WorkoutEditorViewModel(
 
     private fun load() = viewModelScope.launch {
         val workout = runCatching { repository.observeWorkout(workoutId).first() }.getOrNull()
+        original = workout
         _uiState.update {
             if (workout == null) {
                 it.copy(isLoading = false, loadFailed = true)
@@ -137,8 +142,13 @@ class WorkoutEditorViewModel(
     fun save() {
         val state = _uiState.value
         if (state.isSaving || state.isLoading) return
-        val workout = Workout(
-            id = workoutId,
+        val base = original ?: return
+        // Keep the routine link and the real clock times; if the date or the duration was
+        // corrected, the times are moved to match.
+        val timesChanged = state.date != base.date || state.durationMinutes != base.durationMinutes
+        val startedAt = base.startedAt?.let { LocalDateTime.of(state.date, it.toLocalTime()) }
+        val finishedAt = if (timesChanged) startedAt?.plusMinutes(state.durationMinutes.toLong()) else base.finishedAt
+        val workout = base.copy(
             name = state.name.trim(),
             date = state.date,
             durationMinutes = state.durationMinutes,
@@ -146,6 +156,8 @@ class WorkoutEditorViewModel(
             // Exercises without any filled-in set are dropped.
             exercises = state.exercises.mapNotNull { it.toPerformed() },
             notes = state.notes.trim(),
+            startedAt = startedAt,
+            finishedAt = finishedAt,
         )
         WorkoutValidator.validate(workout)?.let { error ->
             _uiState.update { it.copy(error = error) }

@@ -1,6 +1,7 @@
 package com.iustinmoraru.prtracker.data.workout
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 import java.util.UUID
 
@@ -76,7 +77,11 @@ data class Exercise(
     }
 }
 
-/** A planned or completed training session. */
+/**
+ * A performed training session (older data may still contain planned ones).
+ * [routineId] links it to the routine it was started from; [startedAt] / [finishedAt] are the
+ * real clock times of a live workout (absent for older or edited-by-hand entries).
+ */
 data class Workout(
     val id: String = "",
     val name: String,
@@ -85,6 +90,9 @@ data class Workout(
     val status: WorkoutStatus = WorkoutStatus.PLANNED,
     val exercises: List<Exercise> = emptyList(),
     val notes: String = "",
+    val routineId: String? = null,
+    val startedAt: LocalDateTime? = null,
+    val finishedAt: LocalDateTime? = null,
 ) {
     val isCompleted: Boolean
         get() = status == WorkoutStatus.COMPLETED

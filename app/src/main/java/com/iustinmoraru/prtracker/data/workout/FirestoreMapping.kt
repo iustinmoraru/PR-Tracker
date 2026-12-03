@@ -6,6 +6,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Date
 
@@ -71,6 +72,11 @@ private fun setEntriesFromFirestore(setList: Any?, legacyReps: Any?, legacyWeigh
     return (legacyReps as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() }.map { SetEntry(it, legacyWeight) }
 }
 
+internal fun LocalDateTime.toTimestamp(): Timestamp = Timestamp(Date.from(atZone(ZoneId.systemDefault()).toInstant()))
+
+internal fun Timestamp.toLocalDateTime(): LocalDateTime =
+    Instant.ofEpochMilli(toDate().time).atZone(ZoneId.systemDefault()).toLocalDateTime()
+
 /** Firestore field names of a workout document. */
 internal object WorkoutFields {
     const val NAME = "name"
@@ -80,6 +86,9 @@ internal object WorkoutFields {
     const val NOTES = "notes"
     const val EXERCISES = "exercises"
     const val UPDATED_AT = "updatedAt"
+    const val ROUTINE_ID = "routineId"
+    const val STARTED_AT = "startedAt"
+    const val FINISHED_AT = "finishedAt"
 }
 
 /** Document data of a workout (shared by the workout repository and the atomic finish). */
@@ -91,6 +100,9 @@ internal fun Workout.toFirestoreMap(): Map<String, Any> = buildMap {
     put(WorkoutFields.NOTES, notes.trim())
     put(WorkoutFields.UPDATED_AT, Timestamp.now())
     put(WorkoutFields.EXERCISES, exercises.map { it.toFirestoreMap() })
+    routineId?.let { put(WorkoutFields.ROUTINE_ID, it) }
+    startedAt?.let { put(WorkoutFields.STARTED_AT, it.toTimestamp()) }
+    finishedAt?.let { put(WorkoutFields.FINISHED_AT, it.toTimestamp()) }
 }
 
 internal inline fun <reified T : Enum<T>> enumValueOrDefault(value: String?, default: T): T =
