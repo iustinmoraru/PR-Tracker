@@ -1,6 +1,6 @@
 # PR Tracker
 
-Aplicație Android pentru monitorizarea progresului la sală: îți creezi o dată **rutinele** (antrenamentele tale), le pornești cu un tap, scrii repetările pentru fiecare serie, iar la final antrenamentul intră automat în progres și îți actualizează **recordurile personale (PR-urile)**.
+Aplicație Android pentru monitorizarea progresului la sală: îți creezi o dată **rutinele** (antrenamentele tale), le pornești cu un tap, scrii greutatea și repetările pentru fiecare serie, iar la final antrenamentul intră automat în progres și îți actualizează **recordurile personale (PR-urile)**.
 
 Proiect realizat pentru laboratorul de Calcul Mobil.
 
@@ -9,7 +9,9 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 - **Autentificare** cu Google (Credential Manager) sau cu email și parolă, cu validarea datelor și mesaje de eroare clare.
 - **Antrenamentele mele**: antrenamente reutilizabile (nume + exerciții cu numărul de serii și greutatea țintă), create o singură dată.
 - **Exerciții pe categorii** (Forță, Priză, Cardio): pe lângă cele predefinite, un exercițiu nou scris de tine e salvat automat în categoria lui. La cardio nu există serii sau greutate, ci durată și distanță.
-- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii câte repetări ai făcut (cu sugestia de data trecută). Poți ajusta greutatea, adăuga sau scoate serii și restrânge seriile unui exercițiu (tap pe titlul lui). La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile și seriile noi.
+- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii **greutatea și repetările** (ex. 60×10, 65×8, 70×6; greutățile pornesc de la cele de data trecută, repetările de data trecută apar ca sugestie). Poți adăuga sau scoate serii și restrânge seriile unui exercițiu (tap pe titlul lui).
+  - Antrenamentul în curs se **salvează pe telefon după fiecare modificare**: poți ieși din ecran, închide aplicația sau reporni telefonul, apoi îl continui din Acasă (bannerul „În desfășurare · Continuă”).
+  - La **Finalizează**, antrenamentul (cu ora de început și de final și legătura cu rutina) și actualizarea rutinei se scriu **atomic**, într-un singur `WriteBatch` Firestore; opțional, rutina păstrează seriile de azi pentru data viitoare.
 - **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
 - **Istoric**: detalii pentru fiecare antrenament, editare serie cu serie, ștergere și „Salvează ca rutină”.
 - **Recorduri personale (PR)**: calculate automat din antrenamentele finalizate, cu notificare la fiecare record nou și istoric pe exercițiu cu grafic.
@@ -26,7 +28,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 | Evenimente UI | click, long click (meniu contextual pe rutine, antrenamente și exerciții), introducerea repetărilor pe serii (text), scuturare (senzor), vibrație, notificări |
 | Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutEditorActivity`, `WorkoutDetailActivity`, `ExerciseHistoryActivity`, `SettingsActivity` |
 | Meniu funcțional | meniul de opțiuni din header, meniul contextual (long press), meniul ⋮ din detalii, bara de navigare |
-| Stocare date | Cloud Firestore (cloud) + DataStore (local) |
+| Stocare date | Cloud Firestore (cloud, scrieri atomice cu `WriteBatch`) + DataStore (local: setări și antrenamentul în desfășurare) |
 | Design și UX | design Figma, temă luminoasă/întunecată, stări de încărcare/gol/eroare, confirmări, snackbar-uri |
 | Cod curat și modularitate | MVVM, pachete `data` / `domain` / `ui`, repository-uri, KDoc |
 | Bonus | autentificare Google + senzor (accelerometru) |
@@ -40,7 +42,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 | Arhitectură | MVVM: Activity → ViewModel (StateFlow) → Repository, cu dependency injection manual (`AppContainer`) |
 | Autentificare | Firebase Authentication: Google (Credential Manager) și email/parolă |
 | Stocare cloud | Cloud Firestore |
-| Stocare locală | Jetpack DataStore (tema aleasă, notificări) |
+| Stocare locală | Jetpack DataStore (tema aleasă, notificări, obiectiv, antrenamentul în desfășurare) |
 | Build | Gradle Kotlin DSL + version catalog (`gradle/libs.versions.toml`) |
 
 ## Structura proiectului
@@ -54,6 +56,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
 │   ├── deadhang/            # istoricul deadhang (Firestore)
 │   ├── library/             # exerciții predefinite + personalizate (Firestore)
 │   ├── routine/             # rutine + RoutineRepository (Firestore)
+│   ├── session/             # antrenamentul în desfășurare (DataStore) + finalizare atomică
 │   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
 │   └── workout/             # antrenamente + WorkoutRepository (Firestore)
 ├── domain/                  # logică pură Kotlin, testată unitar
