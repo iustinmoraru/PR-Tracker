@@ -17,8 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,9 +89,7 @@ fun ProfileTab(
             .clip(shape)
             .border(1.dp, colors.border, shape)
     ) {
-        ProfileRow(Icons.Rounded.Palette, stringResource(R.string.profile_settings_theme), onOpenSettings)
-        HorizontalDivider(color = colors.border)
-        ProfileRow(Icons.Rounded.Notifications, stringResource(R.string.profile_notifications), onOpenSettings)
+        ProfileRow(Icons.Rounded.Settings, stringResource(R.string.settings_title), onOpenSettings)
         HorizontalDivider(color = colors.border)
         ProfileRow(Icons.Rounded.Info, stringResource(R.string.profile_about), onAbout)
     }

@@ -128,8 +128,6 @@
     <string name="profile_google_account">Cont Google</string>
     <string name="profile_email_account">Cont cu email și parolă</string>
     <string name="profile_sign_out">Ieși din cont</string>
-    <string name="profile_settings_theme">Setări și temă</string>
-    <string name="profile_notifications">Notificări și remindere</string>
     <string name="profile_about">Despre aplicație</string>
 
     <!-- Deadhang timer -->
