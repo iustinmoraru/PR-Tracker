@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,11 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
         .map { it[KEY_NOTIFICATIONS] ?: true }
         .stateIn(scope, SharingStarted.Eagerly, true)
 
+    /** How many workouts per week the user aims for (shown as the ring on Home). */
+    val weeklyGoal: StateFlow<Int> = preferences
+        .map { it[KEY_WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL }
+        .stateIn(scope, SharingStarted.Eagerly, DEFAULT_WEEKLY_GOAL)
+
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
@@ -49,8 +55,17 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
         dataStore.edit { it[KEY_NOTIFICATIONS] = enabled }
     }
 
-    private companion object {
-        val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
-        val KEY_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+    suspend fun setWeeklyGoal(goal: Int) {
+        dataStore.edit { it[KEY_WEEKLY_GOAL] = goal.coerceIn(MIN_WEEKLY_GOAL, MAX_WEEKLY_GOAL) }
+    }
+
+    companion object {
+        const val DEFAULT_WEEKLY_GOAL = 3
+        const val MIN_WEEKLY_GOAL = 1
+        const val MAX_WEEKLY_GOAL = 7
+
+        private val KEY_WEEKLY_GOAL = intPreferencesKey("weekly_goal")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
     }
 }

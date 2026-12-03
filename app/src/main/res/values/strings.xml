@@ -263,6 +263,8 @@
     <string name="theme_light_desc">Fundal deschis, ideal ziua</string>
     <string name="theme_dark">Întunecată</string>
     <string name="theme_dark_desc">Fundal închis, ca în sală</string>
+    <string name="settings_section_goal">Obiectiv</string>
+    <string name="settings_weekly_goal">Antrenamente pe săptămână</string>
     <string name="settings_section_notifications">Notificări</string>
     <string name="settings_notifications_title">Notificări pentru recorduri</string>
     <string name="settings_notifications_desc">Te anunțăm la un PR nou sau la finalul timer-ului</string>
@@ -273,6 +275,11 @@
         <item quantity="one">%d săpt.</item>
         <item quantity="few">%d săpt.</item>
         <item quantity="other">%d săpt.</item>
+    </plurals>
+    <plurals name="workouts_per_week">
+        <item quantity="one">%d / săpt.</item>
+        <item quantity="few">%d / săpt.</item>
+        <item quantity="other">%d / săpt.</item>
     </plurals>
     <plurals name="exercise_count">
         <item quantity="one">%d exercițiu</item>

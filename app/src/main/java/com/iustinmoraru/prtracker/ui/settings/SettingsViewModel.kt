@@ -16,9 +16,14 @@ class SettingsViewModel(private val settings: SettingsRepository) : ViewModel() 
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
     val notificationsEnabled: StateFlow<Boolean> = settings.notificationsEnabled
+    val weeklyGoal: StateFlow<Int> = settings.weeklyGoal
 
     fun onThemeSelected(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun onWeeklyGoalChange(delta: Int) {
+        viewModelScope.launch { settings.setWeeklyGoal(weeklyGoal.value + delta) }
     }
 
     fun onNotificationsToggled(enabled: Boolean) {

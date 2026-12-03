@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Notifications
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iustinmoraru.prtracker.BuildConfig
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.settings.ThemeMode
+import com.iustinmoraru.prtracker.ui.components.Counter
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.IconTile
 import com.iustinmoraru.prtracker.ui.components.PrCard
@@ -56,6 +59,7 @@ import com.iustinmoraru.prtracker.ui.theme.Violet
 fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
+    val weeklyGoal by viewModel.weeklyGoal.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -99,6 +103,18 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 onSelect = viewModel::onThemeSelected,
             )
         }
+
+        Spacer(Modifier.height(26.dp))
+        Eyebrow(stringResource(R.string.settings_section_goal))
+        Spacer(Modifier.height(10.dp))
+        Counter(
+            label = stringResource(R.string.settings_weekly_goal),
+            value = pluralStringResource(R.plurals.workouts_per_week, weeklyGoal, weeklyGoal),
+            icon = Icons.Rounded.Flag,
+            onDecrement = { viewModel.onWeeklyGoalChange(-1) },
+            onIncrement = { viewModel.onWeeklyGoalChange(1) },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         Spacer(Modifier.height(26.dp))
         Eyebrow(stringResource(R.string.settings_section_notifications))
