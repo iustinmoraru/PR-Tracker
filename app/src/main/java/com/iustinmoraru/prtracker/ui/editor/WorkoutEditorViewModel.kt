@@ -119,7 +119,7 @@ class WorkoutEditorViewModel(
 
     fun onRemoveSet(exerciseIndex: Int, setIndex: Int) = editExercise(exerciseIndex) { it.withoutSet(setIndex) }
 
-    fun onWeightChange(exerciseIndex: Int, delta: Double) = editExercise(exerciseIndex) { it.withWeightChange(delta) }
+    fun onWeightChange(exerciseIndex: Int, setIndex: Int, text: String) = editExercise(exerciseIndex) { it.withWeight(setIndex, text) }
 
     fun onExerciseAdded(exercise: Exercise) {
         edit { it.copy(exercises = it.exercises + ExerciseLog.empty(exercise)) }

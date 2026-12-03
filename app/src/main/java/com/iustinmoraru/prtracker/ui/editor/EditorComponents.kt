@@ -136,18 +136,28 @@ internal fun ExerciseRow(
 }
 
 /**
- * What was done: "10 · 8 · 6 rep. · 60 kg" (one number per set). Older workouts without
- * per-set reps show "4 serii × 8 rep. · 60 kg". The weight is omitted for bodyweight exercises.
+ * What was done, one entry per set:
+ * - same weight on every set: "10 · 8 · 6 rep. · 60 kg";
+ * - different weights: "60×10 · 65×8 · 70×6 kg";
+ * - older workouts without per-set data: "4 serii × 8 rep. · 60 kg".
+ * The weight is omitted for bodyweight exercises.
  */
 @Composable
 fun exerciseSummary(exercise: Exercise): String {
     if (exercise.isCardio) return cardioSummary(exercise)
-    val base = if (exercise.repsPerSet.isNotEmpty()) {
-        stringResource(R.string.exercise_reps_per_set, exercise.repsPerSet.joinToString(" · "))
-    } else {
-        stringResource(R.string.exercise_sets_reps, exercise.sets, exercise.reps)
+    val entries = exercise.setEntries
+    if (entries.isEmpty()) {
+        return stringResource(R.string.exercise_sets_reps, exercise.sets, exercise.reps) + weightSuffix(exercise.weightKg)
     }
-    return base + weightSuffix(exercise.weightKg)
+    val weights = entries.map { it.weightKg }.distinct()
+    return if (weights.size == 1) {
+        stringResource(R.string.exercise_reps_per_set, entries.joinToString(" · ") { it.reps.toString() }) + weightSuffix(weights.single())
+    } else {
+        stringResource(
+            R.string.exercise_weight_reps_per_set,
+            entries.joinToString(" · ") { "${Format.weight(it.weightKg)}×${it.reps}" },
+        )
+    }
 }
 
 /** A routine target: "4 serii · 60 kg" (the reps are typed during the workout). */

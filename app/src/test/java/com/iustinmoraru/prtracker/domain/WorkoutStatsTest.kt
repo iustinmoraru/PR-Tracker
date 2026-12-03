@@ -2,6 +2,7 @@ package com.iustinmoraru.prtracker.domain
 
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.ExerciseCategory
+import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
@@ -86,11 +87,30 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun `performed exercise keeps the reps of every filled-in set`() {
-        val performed = Exercise.performed(bench(0.0), weightKg = 60.0, reps = listOf(10, 0, 8, 6))
-        assertEquals(listOf(10, 8, 6), performed.repsPerSet)
+    fun `performed exercise keeps every filled-in set`() {
+        val entries = listOf(SetEntry(10, 60.0), SetEntry(0, 60.0), SetEntry(8, 60.0), SetEntry(6, 60.0))
+        val performed = Exercise.performed(bench(0.0), entries)
+        assertEquals(listOf(10, 8, 6), performed.setEntries.map { it.reps })
         assertEquals(3, performed.sets)
         assertEquals(10, performed.reps)
+        assertEquals(60.0, performed.weightKg, 0.0)
+    }
+
+    @Test
+    fun `best set is the heaviest one, then the one with more reps`() {
+        val entries = listOf(SetEntry(10, 60.0), SetEntry(6, 70.0), SetEntry(8, 70.0), SetEntry(12, 50.0))
+        val performed = Exercise.performed(bench(0.0), entries)
+        assertEquals(70.0, performed.weightKg, 0.0)
+        assertEquals(8, performed.reps)
+    }
+
+    @Test
+    fun `record uses the best set of a workout with different weights`() {
+        val ramp = Exercise.performed(bench(0.0), listOf(SetEntry(10, 60.0), SetEntry(5, 80.0)))
+        val workouts = listOf(workout("1", LocalDate.of(2026, 11, 2), ramp))
+        val record = WorkoutStats.personalRecords(workouts).single()
+        assertEquals(80.0, record.weightKg, 0.0)
+        assertEquals(5, record.reps)
     }
 
     @Test

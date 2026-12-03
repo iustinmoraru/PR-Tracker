@@ -234,7 +234,9 @@ fun ExerciseSheet(
                         val finalSets = if (isCardio) 1 else sets
                         val finalWeight = if (isCardio) 0.0 else weight
                         val base = initial ?: Exercise(name = name, category = category, sets = finalSets, reps = 0, weightKg = finalWeight)
-                        onSave(base.copy(name = name, category = category, sets = finalSets, weightKg = finalWeight))
+                        // A new target weight replaces the weights remembered from the last session.
+                        val entries = if (finalWeight == base.weightKg) base.setEntries else emptyList()
+                        onSave(base.copy(name = name, category = category, sets = finalSets, weightKg = finalWeight, setEntries = entries))
                     }
                 },
             )

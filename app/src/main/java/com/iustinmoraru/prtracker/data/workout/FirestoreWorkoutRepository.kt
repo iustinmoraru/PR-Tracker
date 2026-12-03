@@ -22,7 +22,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * ```
  * users/{uid}/workouts/{workoutId}
  *   name, scheduledAt (Timestamp), durationMinutes, status, notes, updatedAt,
- *   exercises: [{ id, name, category, sets, reps, weightKg }]
+ *   exercises: [{ id, name, category, sets, reps, weightKg, setList: [{ reps, weightKg }],
+ *                 durationMinutes, distanceKm }]
  * ```
  *
  * Firestore keeps an offline cache, so the app works without internet and syncs later
@@ -44,7 +45,7 @@ class FirestoreWorkoutRepository(
 
     private fun observeCollection(uid: String): Flow<List<Workout>> = callbackFlow {
         val registration = workouts(uid)
-            .orderBy(FIELD_SCHEDULED_AT, Query.Direction.DESCENDING)
+            .orderBy(WorkoutFields.SCHEDULED_AT, Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)
@@ -72,13 +73,13 @@ class FirestoreWorkoutRepository(
     override suspend fun save(workout: Workout): Result<Pair<String, SaveResult>> = runCatching {
         val collection = workouts(requireUid())
         val document = if (workout.id.isBlank()) collection.document() else collection.document(workout.id)
-        val result = document.set(workout.toMap()).awaitOrPending()
+        val result = document.set(workout.toFirestoreMap()).awaitOrPending()
         document.id to result
     }
 
     override suspend fun setStatus(id: String, status: WorkoutStatus): Result<SaveResult> = runCatching {
         workouts(requireUid()).document(id)
-            .set(mapOf(FIELD_STATUS to status.name, FIELD_UPDATED_AT to Timestamp.now()), SetOptions.merge())
+            .set(mapOf(WorkoutFields.STATUS to status.name, WorkoutFields.UPDATED_AT to Timestamp.now()), SetOptions.merge())
             .awaitOrPending()
     }
 
@@ -95,40 +96,21 @@ class FirestoreWorkoutRepository(
     private companion object {
         const val COLLECTION_USERS = "users"
         const val COLLECTION_WORKOUTS = "workouts"
-        const val FIELD_NAME = "name"
-        const val FIELD_SCHEDULED_AT = "scheduledAt"
-        const val FIELD_DURATION = "durationMinutes"
-        const val FIELD_STATUS = "status"
-        const val FIELD_NOTES = "notes"
-        const val FIELD_EXERCISES = "exercises"
-        const val FIELD_UPDATED_AT = "updatedAt"
     }
-
-    // ---- Mapping between the model and Firestore documents ----
-
-    private fun Workout.toMap(): Map<String, Any> = mapOf(
-        FIELD_NAME to name.trim(),
-        FIELD_SCHEDULED_AT to date.toTimestamp(),
-        FIELD_DURATION to durationMinutes,
-        FIELD_STATUS to status.name,
-        FIELD_NOTES to notes.trim(),
-        FIELD_UPDATED_AT to Timestamp.now(),
-        FIELD_EXERCISES to exercises.map { it.toFirestoreMap() },
-    )
 
     /** Returns null for documents that are missing or malformed instead of crashing. */
     private fun DocumentSnapshot.toWorkout(): Workout? {
         if (!exists()) return null
-        val name = getString(FIELD_NAME) ?: return null
-        val scheduledAt = getTimestamp(FIELD_SCHEDULED_AT) ?: return null
+        val name = getString(WorkoutFields.NAME) ?: return null
+        val scheduledAt = getTimestamp(WorkoutFields.SCHEDULED_AT) ?: return null
         return Workout(
             id = id,
             name = name,
             date = scheduledAt.toLocalDate(),
-            durationMinutes = getLong(FIELD_DURATION)?.toInt() ?: Workout.MIN_DURATION,
-            status = enumValueOrDefault(getString(FIELD_STATUS), WorkoutStatus.PLANNED),
-            notes = getString(FIELD_NOTES).orEmpty(),
-            exercises = exercisesFromFirestore(get(FIELD_EXERCISES)),
+            durationMinutes = getLong(WorkoutFields.DURATION)?.toInt() ?: Workout.MIN_DURATION,
+            status = enumValueOrDefault(getString(WorkoutFields.STATUS), WorkoutStatus.PLANNED),
+            notes = getString(WorkoutFields.NOTES).orEmpty(),
+            exercises = exercisesFromFirestore(get(WorkoutFields.EXERCISES)),
         )
     }
 }

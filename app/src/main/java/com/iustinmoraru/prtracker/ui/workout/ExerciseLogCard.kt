@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,24 +49,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.ui.common.Format
-import com.iustinmoraru.prtracker.ui.components.Counter
 import com.iustinmoraru.prtracker.ui.components.IconTile
 import com.iustinmoraru.prtracker.ui.components.PrCard
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 
-private const val WEIGHT_STEP = 2.5
-
 /**
  * Card for logging one exercise.
  *
- * - Strength / grip: weight, then one row per set where the reps are typed in.
+ * - Strength / grip: one row per set with its own weight (kg) and reps.
  * - Cardio: two fields, duration (min) and distance (km).
  *
  * Tapping the header collapses or expands the sets, to keep long workouts tidy.
- * [hints] are the reps from the previous session, shown as placeholders.
+ * [hints] are the sets from the previous session; their reps are shown as placeholders.
  * [onRemoveExercise] adds a delete button (used when editing a past workout).
  */
 @Composable
@@ -76,11 +73,11 @@ fun ExerciseLogCard(
     onRepsChange: (setIndex: Int, text: String) -> Unit,
     onAddSet: () -> Unit,
     onRemoveSet: (setIndex: Int) -> Unit,
-    onWeightChange: (delta: Double) -> Unit,
+    onWeightChange: (setIndex: Int, text: String) -> Unit,
     onMinutesChange: (String) -> Unit,
     onDistanceChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    hints: List<Int> = emptyList(),
+    hints: List<SetEntry> = emptyList(),
     onRemoveExercise: (() -> Unit)? = null,
 ) {
     val colors = PrTheme.colors
@@ -140,24 +137,16 @@ fun ExerciseLogCard(
                     CardioFields(log = log, onMinutesChange = onMinutesChange, onDistanceChange = onDistanceChange)
                 } else {
                     Spacer(Modifier.height(12.dp))
-                    Counter(
-                        label = stringResource(R.string.sheet_weight),
-                        value = stringResource(R.string.weight_kg, Format.weight(log.weightKg)),
-                        icon = Icons.Rounded.Scale,
-                        onDecrement = { onWeightChange(-WEIGHT_STEP) },
-                        onIncrement = { onWeightChange(WEIGHT_STEP) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Spacer(Modifier.height(10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        log.reps.forEachIndexed { setIndex, text ->
+                        log.sets.forEachIndexed { setIndex, set ->
                             SetRow(
                                 number = setIndex + 1,
-                                text = text,
-                                hint = hints.getOrNull(setIndex),
-                                canRemove = log.reps.size > 1,
-                                onTextChange = { onRepsChange(setIndex, it) },
+                                set = set,
+                                weightPlaceholder = Format.weight(log.weightPlaceholder(setIndex)),
+                                repsHint = hints.getOrNull(setIndex)?.reps,
+                                canRemove = log.sets.size > 1,
+                                onWeightChange = { onWeightChange(setIndex, it) },
+                                onRepsChange = { onRepsChange(setIndex, it) },
                                 onRemove = { onRemoveSet(setIndex) },
                             )
                         }
@@ -213,7 +202,7 @@ private fun CardioFields(log: ExerciseLog, onMinutesChange: (String) -> Unit, on
     }
 }
 
-/** Small centred numeric field used for reps, minutes and kilometres. */
+/** Small centred numeric field used for weight, reps, minutes and kilometres. */
 @Composable
 private fun NumberField(
     value: String,
@@ -222,12 +211,12 @@ private fun NumberField(
     contentDescription: String,
     keyboardType: KeyboardType,
     done: Boolean,
+    modifier: Modifier = Modifier.width(84.dp),
 ) {
     val colors = PrTheme.colors
     val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier = Modifier
-            .width(84.dp)
+        modifier = modifier
             .height(42.dp)
             .clip(shape)
             .background(colors.card)
@@ -258,20 +247,21 @@ private fun NumberField(
     }
 }
 
-/** "1  [ 10 ] rep.  ✕" — the number turns lime with a check once reps are filled in. */
+/** "1  [ 60 ] kg  [ 10 ] rep.  ✕" — the number turns lime with a check once reps are filled in. */
 @Composable
 private fun SetRow(
     number: Int,
-    text: String,
-    hint: Int?,
+    set: SetInput,
+    weightPlaceholder: String,
+    repsHint: Int?,
     canRemove: Boolean,
-    onTextChange: (String) -> Unit,
+    onWeightChange: (String) -> Unit,
+    onRepsChange: (String) -> Unit,
     onRemove: () -> Unit,
 ) {
     val colors = PrTheme.colors
-    val done = (text.toIntOrNull() ?: 0) > 0
-    val label = stringResource(R.string.log_set_label, number)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val done = set.repsValue > 0
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             modifier = Modifier
                 .size(34.dp)
@@ -280,20 +270,36 @@ private fun SetRow(
             contentAlignment = Alignment.Center,
         ) {
             if (done) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = OnLime, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.log_set_label, number),
+                    tint = OnLime,
+                    modifier = Modifier.size(18.dp),
+                )
             } else {
                 Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
             }
         }
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, modifier = Modifier.weight(1f))
 
         NumberField(
-            value = text,
-            onValueChange = onTextChange,
-            placeholder = hint?.toString() ?: "0",
-            contentDescription = label,
+            value = set.weight,
+            onValueChange = onWeightChange,
+            placeholder = weightPlaceholder,
+            contentDescription = stringResource(R.string.log_set_weight, number),
+            keyboardType = KeyboardType.Decimal,
+            done = done,
+            modifier = Modifier.weight(1f),
+        )
+        Text(stringResource(R.string.log_kg_suffix), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+
+        NumberField(
+            value = set.reps,
+            onValueChange = onRepsChange,
+            placeholder = repsHint?.toString() ?: "0",
+            contentDescription = stringResource(R.string.log_set_reps, number),
             keyboardType = KeyboardType.Number,
             done = done,
+            modifier = Modifier.weight(1f),
         )
         Text(stringResource(R.string.log_reps_suffix), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
 

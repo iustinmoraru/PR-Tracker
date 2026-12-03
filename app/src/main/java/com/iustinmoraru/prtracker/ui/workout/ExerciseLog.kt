@@ -1,113 +1,159 @@
 package com.iustinmoraru.prtracker.ui.workout
 
 import com.iustinmoraru.prtracker.data.workout.Exercise
+import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.ui.common.Format
+
+/** The two fields of one set, kept as text exactly as typed ("62,5", "10"). */
+data class SetInput(val weight: String = "", val reps: String = "") {
+    val repsValue: Int
+        get() = reps.trim().toIntOrNull() ?: 0
+
+    /** Null when the field is empty or invalid; accepts both "62,5" and "62.5". */
+    val weightValue: Double?
+        get() = weight.trim().replace(',', '.').toDoubleOrNull()
+}
 
 /**
  * Editable log of one exercise, used both in the live workout and when editing a past workout.
  *
- * - Strength / grip: the weight and the repetitions typed for each set (kept as text, exactly
- *   as entered).
+ * - Strength / grip: one [SetInput] per set, each with its own weight and repetitions.
+ *   An empty weight means "same as the set above" (or the target weight for the first set).
  * - Cardio: no sets or weight, only the duration ([minutes]) and the distance ([distance], km).
  */
 data class ExerciseLog(
     val exercise: Exercise,
-    val weightKg: Double,
-    val reps: List<String>,
+    val sets: List<SetInput>,
     val minutes: String = "",
     val distance: String = "",
 ) {
     val isCardio: Boolean
         get() = exercise.isCardio
 
-    /** Typed reps as numbers; empty or invalid fields count as 0 (set not done). */
-    val repsValues: List<Int>
-        get() = reps.map { it.trim().toIntOrNull() ?: 0 }
-
     val minutesValue: Int
         get() = minutes.trim().toIntOrNull() ?: 0
 
-    /** Accepts both "5,2" and "5.2". */
     val distanceValue: Double
         get() = distance.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
 
     /** Sets shown in the progress counters; a cardio exercise counts as a single set. */
     val totalSets: Int
-        get() = if (isCardio) 1 else reps.size
+        get() = if (isCardio) 1 else sets.size
 
     val completedSets: Int
         get() = if (isCardio) {
             if (minutesValue > 0 || distanceValue > 0) 1 else 0
         } else {
-            repsValues.count { it > 0 }
+            sets.count { it.repsValue > 0 }
         }
+
+    /** The weight that counts for set [index]: typed, inherited from the set above, or the target. */
+    fun effectiveWeight(index: Int): Double {
+        for (i in index downTo 0) {
+            sets.getOrNull(i)?.weightValue?.let { return it }
+        }
+        return exercise.weightKg
+    }
+
+    /** Shown in an empty weight field: what [effectiveWeight] would use. */
+    fun weightPlaceholder(index: Int): Double = if (index == 0) exercise.weightKg else effectiveWeight(index - 1)
+
+    /** Every set with its effective weight (sets without reps included). */
+    fun entries(): List<SetEntry> = sets.indices.map { SetEntry(sets[it].repsValue, effectiveWeight(it)) }
 
     /** The performed exercise, or null when nothing was filled in. */
     fun toPerformed(): Exercise? = if (isCardio) {
         Exercise.performedCardio(exercise, minutesValue, distanceValue).takeIf { completedSets > 0 }
     } else {
-        Exercise.performed(exercise, weightKg, repsValues).takeIf { it.sets > 0 }
+        Exercise.performed(exercise, entries()).takeIf { it.sets > 0 }
     }
 
     fun withReps(setIndex: Int, text: String): ExerciseLog {
-        if (setIndex !in reps.indices) return this
         // Digits only, at most 3 (nobody does 1000 reps in a set).
         val clean = text.filter { it.isDigit() }.take(MAX_REPS_DIGITS)
-        return copy(reps = reps.mapIndexed { i, value -> if (i == setIndex) clean else value })
+        return updateSet(setIndex) { it.copy(reps = clean) }
+    }
+
+    fun withWeight(setIndex: Int, text: String): ExerciseLog {
+        val clean = decimalInput(text, MAX_WEIGHT_CHARS)
+        if ((clean.replace(',', '.').toDoubleOrNull() ?: 0.0) > MAX_WEIGHT) return this
+        return updateSet(setIndex) { it.copy(weight = clean) }
     }
 
     fun withMinutes(text: String): ExerciseLog = copy(minutes = text.filter { it.isDigit() }.take(MAX_MINUTES_DIGITS))
 
-    /** Digits and a single decimal separator, e.g. "10,5". */
-    fun withDistance(text: String): ExerciseLog {
-        var separatorSeen = false
-        val clean = text.filter { char ->
-            when {
-                char.isDigit() -> true
-                (char == ',' || char == '.') && !separatorSeen -> {
-                    separatorSeen = true
-                    true
-                }
-                else -> false
-            }
-        }.take(MAX_DISTANCE_CHARS)
-        return copy(distance = clean)
+    fun withDistance(text: String): ExerciseLog = copy(distance = decimalInput(text, MAX_DISTANCE_CHARS))
+
+    /** A new set starts with the weight of the last one, ready for its reps. */
+    fun withAddedSet(): ExerciseLog {
+        if (isCardio || sets.size >= MAX_SETS) return this
+        val weight = sets.lastOrNull()?.weight.orEmpty()
+        return copy(sets = sets + SetInput(weight = weight))
     }
 
-    fun withAddedSet(): ExerciseLog = if (isCardio || reps.size >= MAX_SETS) this else copy(reps = reps + "")
-
     fun withoutSet(setIndex: Int): ExerciseLog =
-        if (reps.size <= 1 || setIndex !in reps.indices) this else copy(reps = reps.filterIndexed { i, _ -> i != setIndex })
+        if (sets.size <= 1 || setIndex !in sets.indices) this else copy(sets = sets.filterIndexed { i, _ -> i != setIndex })
 
-    fun withWeightChange(delta: Double): ExerciseLog = copy(weightKg = (weightKg + delta).coerceIn(0.0, MAX_WEIGHT))
+    private fun updateSet(index: Int, change: (SetInput) -> SetInput): ExerciseLog =
+        if (index !in sets.indices) this else copy(sets = sets.mapIndexed { i, set -> if (i == index) change(set) else set })
 
     companion object {
         const val MAX_SETS = 20
         const val MAX_REPS_DIGITS = 3
         const val MAX_MINUTES_DIGITS = 3
         const val MAX_DISTANCE_CHARS = 6
+        const val MAX_WEIGHT_CHARS = 5
         const val MAX_WEIGHT = 500.0
 
-        /** Empty fields ready to be filled in, from a routine target or a newly added exercise. */
-        fun empty(exercise: Exercise) = ExerciseLog(
-            exercise = exercise,
-            weightKg = exercise.weightKg,
-            reps = List(if (exercise.isCardio) 1 else exercise.sets.coerceAtLeast(1)) { "" },
-        )
+        /**
+         * Empty sets ready to be filled in, from a routine target or a newly added exercise.
+         * The weights come from last time's sets (or the target), the reps are left to type.
+         */
+        fun empty(exercise: Exercise): ExerciseLog {
+            if (exercise.isCardio) return ExerciseLog(exercise, listOf(SetInput()))
+            val count = exercise.sets.coerceAtLeast(1)
+            val sets = List(count) { index ->
+                val weight = exercise.setEntries.getOrNull(index)?.weightKg
+                    ?: exercise.setEntries.lastOrNull()?.weightKg
+                    ?: exercise.weightKg
+                SetInput(weight = weightText(weight))
+            }
+            return ExerciseLog(exercise, sets)
+        }
 
         /** Pre-filled from a saved workout (older workouts repeat the same reps for every set). */
         fun fromPerformed(exercise: Exercise): ExerciseLog {
             if (exercise.isCardio) {
                 return ExerciseLog(
                     exercise = exercise,
-                    weightKg = 0.0,
-                    reps = listOf(""),
+                    sets = listOf(SetInput()),
                     minutes = exercise.durationMinutes.takeIf { it > 0 }?.toString().orEmpty(),
                     distance = exercise.distanceKm.takeIf { it > 0 }?.let(Format::weight).orEmpty(),
                 )
             }
-            val values = exercise.repsPerSet.ifEmpty { List(exercise.sets.coerceAtLeast(1)) { exercise.reps } }
-            return ExerciseLog(exercise, exercise.weightKg, values.map { if (it > 0) it.toString() else "" })
+            val entries = exercise.setEntries.ifEmpty {
+                List(exercise.sets.coerceAtLeast(1)) { SetEntry(exercise.reps, exercise.weightKg) }
+            }
+            val sets = entries.map { SetInput(weight = weightText(it.weightKg), reps = if (it.reps > 0) it.reps.toString() else "") }
+            return ExerciseLog(exercise, sets)
+        }
+
+        /** 0 kg (bodyweight) stays empty so the field shows its placeholder. */
+        private fun weightText(kg: Double): String = if (kg > 0) Format.weight(kg) else ""
+
+        /** Digits and a single decimal separator, e.g. "10,5". */
+        private fun decimalInput(text: String, maxChars: Int): String {
+            var separatorSeen = false
+            return text.filter { char ->
+                when {
+                    char.isDigit() -> true
+                    (char == ',' || char == '.') && !separatorSeen -> {
+                        separatorSeen = true
+                        true
+                    }
+                    else -> false
+                }
+            }.take(maxChars)
         }
     }
 }

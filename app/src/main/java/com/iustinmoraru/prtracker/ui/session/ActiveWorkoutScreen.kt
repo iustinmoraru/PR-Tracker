@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.PrimaryButton
@@ -59,8 +60,8 @@ data class SessionActions(
     val onDistanceChange: (exercise: Int, text: String) -> Unit,
     val addSet: (exercise: Int) -> Unit,
     val removeSet: (exercise: Int, set: Int) -> Unit,
-    val changeWeight: (exercise: Int, delta: Double) -> Unit,
-    val hintsFor: (exercise: Int) -> List<Int>,
+    val onWeightChange: (exercise: Int, set: Int, text: String) -> Unit,
+    val hintsFor: (exercise: Int) -> List<SetEntry>,
     /** Stops the stopwatch and asks for confirmation. */
     val requestFinish: () -> Unit,
     /** "Mai continui": closes the dialog and restarts the stopwatch. */
@@ -128,7 +129,7 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
                                 onRepsChange = { set, text -> actions.onRepsChange(index, set, text) },
                                 onAddSet = { actions.addSet(index) },
                                 onRemoveSet = { set -> actions.removeSet(index, set) },
-                                onWeightChange = { delta -> actions.changeWeight(index, delta) },
+                                onWeightChange = { set, text -> actions.onWeightChange(index, set, text) },
                                 onMinutesChange = { text -> actions.onMinutesChange(index, text) },
                                 onDistanceChange = { text -> actions.onDistanceChange(index, text) },
                             )

@@ -11,12 +11,14 @@ import com.iustinmoraru.prtracker.PrTrackerApp
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
+import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
+import com.iustinmoraru.prtracker.ui.workout.SetInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -104,8 +106,8 @@ class ActiveWorkoutViewModel(
         _uiState.update { it.copy(isLoading = false, routineName = loaded.name, exercises = exercises) }
     }
 
-    /** Reps typed last time for this exercise, shown as placeholders. */
-    fun hintsFor(index: Int): List<Int> = routine?.exercises?.getOrNull(index)?.repsPerSet.orEmpty()
+    /** Sets done last time for this exercise; their reps are shown as placeholders. */
+    fun hintsFor(index: Int): List<SetEntry> = routine?.exercises?.getOrNull(index)?.setEntries.orEmpty()
 
     fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) =
         updateExercise(exerciseIndex) { it.withReps(setIndex, text) }
@@ -118,7 +120,8 @@ class ActiveWorkoutViewModel(
 
     fun removeSet(exerciseIndex: Int, setIndex: Int) = updateExercise(exerciseIndex) { it.withoutSet(setIndex) }
 
-    fun changeWeight(exerciseIndex: Int, delta: Double) = updateExercise(exerciseIndex) { it.withWeightChange(delta) }
+    fun onWeightChange(exerciseIndex: Int, setIndex: Int, text: String) =
+        updateExercise(exerciseIndex) { it.withWeight(setIndex, text) }
 
     private fun updateExercise(index: Int, change: (ExerciseLog) -> ExerciseLog) {
         _uiState.update { state ->
@@ -153,8 +156,8 @@ class ActiveWorkoutViewModel(
 
     /**
      * Saves the session as a completed workout. Only sets with reps filled in count.
-     * When [updateRoutine] is true the routine keeps today's weights and number of sets, and
-     * today's reps become the hints for next time.
+     * When [updateRoutine] is true the routine keeps today's number of sets and today's sets
+     * (weight and reps) become the starting weights and hints for next time.
      */
     fun finish(updateRoutine: Boolean) {
         val state = _uiState.value
@@ -194,10 +197,11 @@ class ActiveWorkoutViewModel(
                                     distanceKm = log.distanceValue.takeIf { it > 0 } ?: log.exercise.distanceKm,
                                 )
                             } else {
+                                val done = log.entries().filter { it.reps > 0 }
                                 log.exercise.copy(
-                                    sets = log.reps.size,
-                                    weightKg = log.weightKg,
-                                    repsPerSet = log.repsValues.filter { it > 0 }.ifEmpty { log.exercise.repsPerSet },
+                                    sets = log.sets.size,
+                                    weightKg = log.effectiveWeight(0),
+                                    setEntries = done.ifEmpty { log.exercise.setEntries },
                                 )
                             }
                         }
@@ -223,20 +227,30 @@ class ActiveWorkoutViewModel(
     }
 
     /**
-     * "weight|10,8,,6" (empty entries are sets not filled in yet) or, for cardio,
+     * "S|60:10;62,5:8;:" (weight:reps per set, empty parts not filled in yet) or, for cardio,
      * "C|minutes|distance".
      */
     private fun encode(log: ExerciseLog): String =
-        if (log.isCardio) "C|${log.minutes}|${log.distance}" else "${log.weightKg}|" + log.reps.joinToString(",")
+        if (log.isCardio) {
+            "C|${log.minutes}|${log.distance}"
+        } else {
+            "S|" + log.sets.joinToString(";") { "${it.weight}:${it.reps}" }
+        }
 
     private fun decode(exercise: Exercise, value: String): ExerciseLog? {
         val parts = value.split("|")
-        if (parts.firstOrNull() == "C" && parts.size == 3) {
-            return ExerciseLog.empty(exercise).copy(minutes = parts[1], distance = parts[2])
+        return when {
+            parts.firstOrNull() == "C" && parts.size == 3 ->
+                ExerciseLog.empty(exercise).copy(minutes = parts[1], distance = parts[2])
+            parts.firstOrNull() == "S" && parts.size == 2 -> {
+                val sets = parts[1].split(";").mapNotNull { set ->
+                    val fields = set.split(":")
+                    if (fields.size == 2) SetInput(weight = fields[0], reps = fields[1]) else null
+                }
+                if (sets.isEmpty()) null else ExerciseLog(exercise, sets)
+            }
+            else -> null
         }
-        if (parts.size != 2) return null
-        val weight = parts[0].toDoubleOrNull() ?: return null
-        return ExerciseLog(exercise, weight, parts[1].split(","))
     }
 
     companion object {

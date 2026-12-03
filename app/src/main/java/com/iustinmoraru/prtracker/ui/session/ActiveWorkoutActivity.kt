@@ -32,7 +32,7 @@ class ActiveWorkoutActivity : ThemedActivity() {
             onDistanceChange = viewModel::onDistanceChange,
             addSet = viewModel::addSet,
             removeSet = viewModel::removeSet,
-            changeWeight = viewModel::changeWeight,
+            onWeightChange = viewModel::onWeightChange,
             hintsFor = viewModel::hintsFor,
             requestFinish = viewModel::pause,
             resume = viewModel::resume,

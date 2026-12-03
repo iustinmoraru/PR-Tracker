@@ -22,13 +22,16 @@ enum class ExerciseCategory {
 
 enum class WorkoutStatus { PLANNED, COMPLETED }
 
+/** One set: repetitions done with a given weight (0 kg for bodyweight exercises). */
+data class SetEntry(val reps: Int, val weightKg: Double)
+
 /**
- * One exercise inside a workout or routine, e.g. Bench press @ 60 kg with sets of 10, 8, 6.
+ * One exercise inside a workout or routine, e.g. Bench press: 10 × 60 kg, 8 × 65 kg, 6 × 70 kg.
  *
- * In a performed workout [repsPerSet] holds the repetitions typed for every set, [sets] is
- * their count and [reps] the best set (used for personal records). In a routine only [sets]
- * and [weightKg] are targets; [repsPerSet] keeps the reps from the last session as a hint.
- * Workouts saved before per-set reps existed have an empty [repsPerSet] and use [sets] × [reps].
+ * In a performed workout [setEntries] holds every set; [sets] is their count and [reps] /
+ * [weightKg] describe the best set (used for personal records). In a routine [sets] and
+ * [weightKg] are the targets and [setEntries] keeps the last session's sets as hints.
+ * Workouts saved before per-set data existed have no [setEntries] and use [sets] × [reps].
  *
  * Cardio exercises (running, cycling...) have no sets or weight: they record
  * [durationMinutes] and, optionally, [distanceKm].
@@ -40,7 +43,7 @@ data class Exercise(
     val sets: Int,
     val reps: Int,
     val weightKg: Double,
-    val repsPerSet: List<Int> = emptyList(),
+    val setEntries: List<SetEntry> = emptyList(),
     val durationMinutes: Int = 0,
     val distanceKm: Double = 0.0,
 ) {
@@ -52,15 +55,24 @@ data class Exercise(
         get() = name.trim().lowercase(Locale.ROOT)
 
     companion object {
-        /** Builds a performed exercise from the reps typed for each set (empty sets are dropped). */
-        fun performed(base: Exercise, weightKg: Double, reps: List<Int>): Exercise {
-            val done = reps.filter { it > 0 }
-            return base.copy(sets = done.size, reps = done.maxOrNull() ?: 0, weightKg = weightKg, repsPerSet = done)
+        /** Heaviest set first; with equal weight, more reps wins. */
+        val bestSetOrder: Comparator<SetEntry> = compareBy<SetEntry>({ it.weightKg }, { it.reps })
+
+        /** Builds a performed exercise from the sets typed in (sets without reps are dropped). */
+        fun performed(base: Exercise, entries: List<SetEntry>): Exercise {
+            val done = entries.filter { it.reps > 0 }
+            val best = done.maxWithOrNull(bestSetOrder)
+            return base.copy(
+                sets = done.size,
+                reps = best?.reps ?: 0,
+                weightKg = best?.weightKg ?: base.weightKg,
+                setEntries = done,
+            )
         }
 
         /** Builds a performed cardio exercise (one "set" holding the duration and distance). */
         fun performedCardio(base: Exercise, minutes: Int, distanceKm: Double): Exercise =
-            base.copy(sets = 1, reps = 0, weightKg = 0.0, repsPerSet = emptyList(), durationMinutes = minutes, distanceKm = distanceKm)
+            base.copy(sets = 1, reps = 0, weightKg = 0.0, setEntries = emptyList(), durationMinutes = minutes, distanceKm = distanceKm)
     }
 }
 

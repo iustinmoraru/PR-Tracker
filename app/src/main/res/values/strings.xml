@@ -25,6 +25,7 @@
     <string name="target_cardio">Cardio · durată și distanță</string>
     <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
     <string name="exercise_reps_per_set">%1$s rep.</string>
+    <string name="exercise_weight_reps_per_set">%1$s kg</string>
     <string name="status_done">Făcut</string>
     <string name="category_strength">Forță</string>
     <string name="category_grip">Priză</string>
@@ -222,6 +223,9 @@
     <string name="log_sets_done">%1$d din %2$d serii completate</string>
     <string name="log_set_label">Seria %1$d</string>
     <string name="log_reps_suffix">rep.</string>
+    <string name="log_kg_suffix">kg</string>
+    <string name="log_set_weight">Greutate seria %1$d</string>
+    <string name="log_set_reps">Repetări seria %1$d</string>
     <string name="log_add_set">Adaugă serie</string>
     <string name="log_collapse">Restrânge seriile</string>
     <string name="log_expand">Arată seriile</string>
