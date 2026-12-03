@@ -1,14 +1,16 @@
 # PR Tracker
 
-Aplicație Android pentru monitorizarea progresului la sală: planifici antrenamente, notezi exercițiile (seturi, repetări, greutate), iar aplicația îți urmărește automat **recordurile personale (PR-urile)** și consistența.
+Aplicație Android pentru monitorizarea progresului la sală: îți creezi o dată **rutinele** (antrenamentele tale), le pornești cu un tap, bifezi seturile, iar la final antrenamentul intră automat în progres și îți actualizează **recordurile personale (PR-urile)**.
 
 Proiect realizat pentru laboratorul de Calcul Mobil.
 
 ## Funcționalități
 
 - **Autentificare** cu Google (Credential Manager) sau cu email și parolă, cu validarea datelor și mesaje de eroare clare.
-- **Acasă**: planul săptămânii, inel de progres, serie de săptămâni active, volum lunar, istoric complet.
-- **Antrenamente**: creare și editare (nume, dată, durată, notițe, exerciții cu seturi × repetări × greutate), detalii, marcare ca finalizat, ștergere.
+- **Rutine**: antrenamente reutilizabile (nume + exerciții cu seturi × repetări × greutate țintă), create o singură dată.
+- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, bifezi seturile, ajustezi repetările și greutatea, iar după fiecare set pornește automat pauza. La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile noi.
+- **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, volum lunar, istoric.
+- **Istoric**: detalii pentru fiecare antrenament, editare, ștergere, „Salvează ca rutină” și înregistrare manuală.
 - **Recorduri personale (PR)**: calculate automat din antrenamentele finalizate, cu notificare la fiecare record nou și istoric pe exercițiu cu grafic.
 - **Progres**: volum total, minute, antrenamente finalizate, consistența din ultimele 7 zile.
 - **Deadhang timer**: cronometru pentru priză, pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație și notificare la final.
@@ -20,8 +22,8 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 | Criteriu | Implementare |
 |---|---|
 | Autentificare și validare | `LoginActivity`, `AuthRepository`, `AuthValidator` (+ teste unitare) |
-| Evenimente UI | click, long click (meniu contextual pe antrenamente), scuturare (senzor), switch-uri, date picker, notificări |
-| Minim două activități | `LoginActivity`, `MainActivity`, `WorkoutEditorActivity`, `WorkoutDetailActivity`, `ExerciseHistoryActivity`, `SettingsActivity` |
+| Evenimente UI | click, long click (meniu contextual pe rutine, antrenamente și exerciții), bifarea seturilor, scuturare (senzor), vibrație, notificări |
+| Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutEditorActivity`, `WorkoutDetailActivity`, `ExerciseHistoryActivity`, `SettingsActivity` |
 | Meniu funcțional | meniul de opțiuni din header, meniul contextual (long press), meniul ⋮ din detalii, bara de navigare |
 | Stocare date | Cloud Firestore (cloud) + DataStore (local) |
 | Design și UX | design Figma, temă luminoasă/întunecată, stări de încărcare/gol/eroare, confirmări, snackbar-uri |
@@ -48,8 +50,9 @@ app/src/main/java/com/iustinmoraru/prtracker/
 ├── di/                      # AppContainer (dependency injection manual)
 ├── data/                    # surse de date: Firebase, DataStore
 │   ├── auth/                # AuthRepository, erori de autentificare
-│   ├── settings/            # SettingsRepository, ThemeMode
-│   └── workout/             # modele + WorkoutRepository (Firestore)
+│   ├── routine/             # rutine + RoutineRepository (Firestore)
+│   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
+│   └── workout/             # antrenamente + WorkoutRepository (Firestore)
 ├── domain/                  # logică pură Kotlin, testată unitar
 │   ├── stats/               # PR-uri, serii, volum, istoric
 │   └── validation/          # validări pentru autentificare și antrenamente
@@ -59,6 +62,8 @@ app/src/main/java/com/iustinmoraru/prtracker/
     ├── auth/                # LoginActivity (Google + email/parolă)
     ├── main/                # MainActivity: Acasă, Progres, Profil
     ├── timer/               # Deadhang timer
+    ├── routine/             # RoutineEditorActivity + cardul de rutină
+    ├── session/             # ActiveWorkoutActivity (antrenament live)
     ├── editor/              # WorkoutEditorActivity + foaia de exerciții
     ├── detail/              # WorkoutDetailActivity
     ├── history/             # ExerciseHistoryActivity
