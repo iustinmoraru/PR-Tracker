@@ -5,6 +5,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
+import com.iustinmoraru.prtracker.data.routine.FirestoreRoutineRepository
+import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.data.workout.FirestoreWorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
@@ -36,5 +38,9 @@ class AppContainer(context: Context) {
     /** Only accessed after sign-in, which itself requires Firebase to be configured. */
     val workoutRepository: WorkoutRepository by lazy {
         FirestoreWorkoutRepository(FirebaseFirestore.getInstance(), authRepository)
+    }
+
+    val routineRepository: RoutineRepository by lazy {
+        FirestoreRoutineRepository(FirebaseFirestore.getInstance(), authRepository)
     }
 }
