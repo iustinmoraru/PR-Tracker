@@ -147,6 +147,22 @@
     <string name="timer_resume">Continuă</string>
     <string name="timer_reset">Resetează timer-ul</string>
     <string name="timer_shake_hint">Scutură telefonul pentru start / pauză</string>
+    <string name="timer_mode_down">Descrescător</string>
+    <string name="timer_mode_up">Crescător</string>
+    <string name="timer_target">Durată țintă</string>
+    <string name="timer_start_delay">Pornire după</string>
+    <string name="timer_delay_none">Imediat</string>
+    <string name="timer_starts_in">Începe în</string>
+    <string name="timer_finish">Termină și salvează</string>
+    <string name="timer_finish_hint">Butonul mov salvează timpul de până acum în istoric.</string>
+    <string name="timer_save_failed">Deadhang-ul nu a putut fi salvat în istoric. Verifică conexiunea.</string>
+    <string name="timer_history_eyebrow">Istoric</string>
+    <string name="timer_history_title">Deadhang-urile tale</string>
+    <string name="timer_history_empty">Încă nu ai niciun deadhang salvat. Termină unul ca să apară aici.</string>
+    <string name="timer_history_best">cel mai lung</string>
+    <string name="timer_history_count">deadhang-uri</string>
+    <string name="timer_delete_title">Ștergi deadhang-ul?</string>
+    <string name="timer_delete_message">Deadhang-ul de %1$s va fi șters din istoric.</string>
     <string name="timer_tip_title">Sfat pentru formă</string>
     <string name="timer_tip_text">Umerii activi, abdomenul încordat. Oprește-te dacă simți durere ascuțită.</string>
 

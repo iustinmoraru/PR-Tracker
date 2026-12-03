@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
+import com.iustinmoraru.prtracker.data.deadhang.DeadhangRepository
 import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
 import com.iustinmoraru.prtracker.data.routine.FirestoreRoutineRepository
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
@@ -47,5 +48,9 @@ class AppContainer(context: Context) {
 
     val exerciseLibrary: ExerciseLibraryRepository by lazy {
         ExerciseLibraryRepository(FirebaseFirestore.getInstance(), authRepository)
+    }
+
+    val deadhangRepository: DeadhangRepository by lazy {
+        DeadhangRepository(FirebaseFirestore.getInstance(), authRepository)
     }
 }

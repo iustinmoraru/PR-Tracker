@@ -20,6 +20,7 @@ import com.iustinmoraru.prtracker.ui.history.ExerciseHistoryActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 import com.iustinmoraru.prtracker.ui.session.ActiveWorkoutActivity
 import com.iustinmoraru.prtracker.ui.settings.SettingsActivity
+import com.iustinmoraru.prtracker.ui.timer.TimerActions
 import com.iustinmoraru.prtracker.ui.timer.TimerTab
 import com.iustinmoraru.prtracker.ui.timer.TimerViewModel
 import kotlinx.coroutines.launch
@@ -56,6 +57,17 @@ class MainActivity : ThemedActivity() {
             openSettings = { startActivity(SettingsActivity.intent(this)) },
         )
 
+        val timerActions = TimerActions(
+            toggle = timerViewModel::toggle,
+            reset = timerViewModel::reset,
+            stopAndSave = timerViewModel::stopAndSave,
+            selectMode = timerViewModel::selectMode,
+            selectTarget = timerViewModel::selectTarget,
+            selectStartDelay = timerViewModel::selectStartDelay,
+            deleteHang = timerViewModel::deleteHang,
+            onSaveErrorShown = timerViewModel::onSaveErrorShown,
+        )
+
         setThemedContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -74,9 +86,7 @@ class MainActivity : ThemedActivity() {
                     val timerState by timerViewModel.uiState.collectAsStateWithLifecycle()
                     TimerTab(
                         state = timerState,
-                        onToggle = timerViewModel::toggle,
-                        onReset = timerViewModel::reset,
-                        onSelectDuration = timerViewModel::selectDuration,
+                        actions = timerActions,
                         bottomPadding = bottomPadding,
                     )
                 },

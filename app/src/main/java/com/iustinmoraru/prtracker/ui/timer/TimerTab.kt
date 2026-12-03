@@ -1,8 +1,10 @@
 package com.iustinmoraru.prtracker.ui.timer
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +20,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -49,50 +60,73 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.deadhang.Deadhang
+import com.iustinmoraru.prtracker.data.deadhang.TimerMode
 import com.iustinmoraru.prtracker.sensors.ShakeDetector
 import com.iustinmoraru.prtracker.ui.common.vibrate
+import com.iustinmoraru.prtracker.ui.components.ErrorMessage
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
+import com.iustinmoraru.prtracker.ui.components.IconTile
+import com.iustinmoraru.prtracker.ui.components.PrCard
 import com.iustinmoraru.prtracker.ui.components.ProgressRing
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
+import com.iustinmoraru.prtracker.ui.theme.OnViolet
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
+import com.iustinmoraru.prtracker.ui.theme.Violet
+
+/** Callbacks of the deadhang tab, implemented by [TimerViewModel]. */
+data class TimerActions(
+    val toggle: () -> Unit,
+    val reset: () -> Unit,
+    val stopAndSave: () -> Unit,
+    val selectMode: (TimerMode) -> Unit,
+    val selectTarget: (Int) -> Unit,
+    val selectStartDelay: (Int) -> Unit,
+    val deleteHang: (Deadhang) -> Unit,
+    val onSaveErrorShown: () -> Unit,
+)
+
+/** "01:05" */
+private fun formatSeconds(seconds: Int): String = "%02d:%02d".format(seconds / 60, seconds % 60)
 
 /**
- * "Deadhang" tab: countdown ring, duration chips and controls.
- * Uses the accelerometer (shake to start/pause), vibration and keeps the screen on while running.
+ * "Deadhang" tab: countdown or count-up ring, optional start delay, controls and history.
+ * Uses the accelerometer (shake to start/pause), vibration, and keeps the screen on.
  */
 @Composable
-fun TimerTab(
-    state: TimerUiState,
-    onToggle: () -> Unit,
-    onReset: () -> Unit,
-    onSelectDuration: (Int) -> Unit,
-    bottomPadding: Dp,
-) {
+fun TimerTab(state: TimerUiState, actions: TimerActions, bottomPadding: Dp) {
     val colors = PrTheme.colors
     val context = LocalContext.current
     val view = LocalView.current
-    val currentOnToggle by rememberUpdatedState(onToggle)
+    val currentToggle by rememberUpdatedState(actions.toggle)
+    val active = state.phase == TimerPhase.RUNNING || state.phase == TimerPhase.PREPARING
 
     // Shake-to-toggle while this tab is on screen.
-    val shakeDetector = remember { ShakeDetector(context) { currentOnToggle() } }
+    val shakeDetector = remember { ShakeDetector(context) { currentToggle() } }
     DisposableEffect(shakeDetector) {
         shakeDetector.start()
         onDispose { shakeDetector.stop() }
     }
 
-    // Keep the display awake during a hang.
-    DisposableEffect(state.isRunning) {
-        view.keepScreenOn = state.isRunning
+    // Keep the display awake while getting ready and during a hang.
+    DisposableEffect(active) {
+        view.keepScreenOn = active
         onDispose { view.keepScreenOn = false }
     }
 
-    // Vibrate once for every completed hang (not when the tab is re-opened).
-    var handledFinishes by rememberSaveable { mutableIntStateOf(state.finishedCount) }
-    LaunchedEffect(state.finishedCount) {
-        if (state.finishedCount > handledFinishes) {
-            handledFinishes = state.finishedCount
+    // Vibrate once for every saved hang (not when the tab is re-opened).
+    var handledSaves by rememberSaveable { mutableIntStateOf(state.savedCount) }
+    LaunchedEffect(state.savedCount) {
+        if (state.savedCount > handledSaves) {
+            handledSaves = state.savedCount
             vibrate(context)
+        }
+    }
+    LaunchedEffect(state.saveFailed) {
+        if (state.saveFailed) {
+            kotlinx.coroutines.delay(4_000)
+            actions.onSaveErrorShown()
         }
     }
 
@@ -117,96 +151,86 @@ fun TimerTab(
                 .padding(top = 8.dp),
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(20.dp))
+        ChipRow(
+            options = listOf(TimerMode.COUNTDOWN, TimerMode.COUNT_UP),
+            selected = state.mode,
+            label = { stringResource(if (it == TimerMode.COUNTDOWN) R.string.timer_mode_down else R.string.timer_mode_up) },
+            enabled = state.canConfigure,
+            onSelect = actions.selectMode,
+        )
+
+        Spacer(Modifier.height(24.dp))
         ProgressRing(
-            progress = state.progress,
+            progress = if (state.phase == TimerPhase.PREPARING) 0f else state.progress,
             size = 232.dp,
             strokeWidth = 9.dp,
-            animate = state.isRunning,
+            animate = state.phase == TimerPhase.RUNNING,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.PanTool, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(27.dp))
-                Text(
-                    text = "%02d:%02d".format(state.remainingSeconds / 60, state.remainingSeconds % 60),
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, letterSpacing = (-0.05).em),
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Eyebrow(
-                    stringResource(
-                        when {
-                            state.isRunning -> R.string.timer_status_hold
-                            state.remainingSeconds == 0 -> R.string.timer_status_done
-                            state.isPaused -> R.string.timer_status_paused
-                            else -> R.string.timer_status_ready
-                        }
+                if (state.phase == TimerPhase.PREPARING) {
+                    Eyebrow(stringResource(R.string.timer_starts_in))
+                    Text(
+                        text = state.prepRemaining.toString(),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp),
+                        color = colors.accentText,
                     )
-                )
+                } else {
+                    Icon(Icons.Rounded.PanTool, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(27.dp))
+                    Text(
+                        text = formatSeconds(state.displaySeconds),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, letterSpacing = (-0.05).em),
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Eyebrow(
+                        stringResource(
+                            when (state.phase) {
+                                TimerPhase.RUNNING -> R.string.timer_status_hold
+                                TimerPhase.PAUSED -> R.string.timer_status_paused
+                                TimerPhase.FINISHED -> R.string.timer_status_done
+                                else -> R.string.timer_status_ready
+                            }
+                        )
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(28.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TimerViewModel.DURATIONS.forEach { seconds ->
-                val active = seconds == state.durationSeconds
-                Text(
-                    text = stringResource(R.string.timer_seconds, seconds),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (active) colors.accentText else colors.textMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .widthIn(min = 52.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(if (active) colors.accent.copy(alpha = if (colors.isDark) 0.13f else 0.5f) else colors.card)
-                        .clickable(role = Role.RadioButton) { onSelectDuration(seconds) }
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                )
-            }
+        if (state.mode == TimerMode.COUNTDOWN) {
+            Spacer(Modifier.height(22.dp))
+            Eyebrow(stringResource(R.string.timer_target))
+            Spacer(Modifier.height(8.dp))
+            ChipRow(
+                options = TimerViewModel.TARGETS,
+                selected = state.targetSeconds,
+                label = { stringResource(R.string.timer_seconds, it) },
+                enabled = state.canConfigure,
+                onSelect = actions.selectTarget,
+            )
         }
 
-        Spacer(Modifier.height(26.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val shape = RoundedCornerShape(16.dp)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(shape)
-                    .background(colors.card)
-                    .border(1.dp, colors.border, shape)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.timer_reset), onClick = onReset),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.RestartAlt, contentDescription = stringResource(R.string.timer_reset), tint = colors.textPrimary)
-            }
-            Row(
-                modifier = Modifier
-                    .widthIn(min = 170.dp)
-                    .height(52.dp)
-                    .clip(shape)
-                    .background(Lime)
-                    .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(if (state.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = OnLime)
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    stringResource(
-                        when {
-                            state.isRunning -> R.string.timer_pause
-                            state.isPaused -> R.string.timer_resume
-                            else -> R.string.timer_start
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = OnLime,
-                )
-            }
+        Spacer(Modifier.height(16.dp))
+        Eyebrow(stringResource(R.string.timer_start_delay))
+        Spacer(Modifier.height(8.dp))
+        ChipRow(
+            options = TimerViewModel.START_DELAYS,
+            selected = state.startDelaySeconds,
+            label = { if (it == 0) stringResource(R.string.timer_delay_none) else stringResource(R.string.timer_seconds, it) },
+            enabled = state.canConfigure,
+            onSelect = actions.selectStartDelay,
+        )
+
+        Spacer(Modifier.height(24.dp))
+        Controls(state = state, actions = actions)
+
+        if (state.saveFailed) {
+            Spacer(Modifier.height(12.dp))
+            ErrorMessage(stringResource(R.string.timer_save_failed))
         }
 
         if (shakeDetector.isAvailable) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -220,7 +244,7 @@ fun TimerTab(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,6 +259,229 @@ fun TimerTab(
                 Text(stringResource(R.string.timer_tip_title), style = MaterialTheme.typography.titleSmall, color = colors.violetText)
                 Text(stringResource(R.string.timer_tip_text), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
             }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        HistorySection(history = state.history, best = state.bestSeconds, onDelete = actions.deleteHang)
+    }
+}
+
+/** Reset · Start/Pause/Resume · Finish (save). */
+@Composable
+private fun Controls(state: TimerUiState, actions: TimerActions) {
+    val colors = PrTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    val canFinish = (state.phase == TimerPhase.RUNNING || state.phase == TimerPhase.PAUSED) && state.elapsedSeconds > 0
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        SquareButton(Icons.Rounded.RestartAlt, stringResource(R.string.timer_reset), actions.reset)
+        Row(
+            modifier = Modifier
+                .widthIn(min = 150.dp)
+                .height(52.dp)
+                .clip(shape)
+                .background(Lime)
+                .clickable(role = Role.Button, onClick = actions.toggle)
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val running = state.phase == TimerPhase.RUNNING || state.phase == TimerPhase.PREPARING
+            Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, tint = OnLime)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                stringResource(
+                    when (state.phase) {
+                        TimerPhase.RUNNING -> R.string.timer_pause
+                        TimerPhase.PREPARING -> R.string.action_cancel
+                        TimerPhase.PAUSED -> R.string.timer_resume
+                        else -> R.string.timer_start
+                    }
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = OnLime,
+            )
+        }
+        if (canFinish) {
+            SquareButton(Icons.Rounded.Check, stringResource(R.string.timer_finish), actions.stopAndSave, highlighted = true)
+        } else {
+            Spacer(Modifier.size(52.dp))
+        }
+    }
+    if (canFinish) {
+        Text(
+            stringResource(R.string.timer_finish_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textMuted,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun SquareButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+) {
+    val colors = PrTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(shape)
+            .background(if (highlighted) Violet else colors.card)
+            .border(1.dp, if (highlighted) Violet else colors.border, shape)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = if (highlighted) OnViolet else colors.textPrimary)
+    }
+}
+
+/** Row of selectable chips (mode, target, start delay). */
+@Composable
+private fun <T> ChipRow(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    enabled: Boolean,
+    onSelect: (T) -> Unit,
+) {
+    val colors = PrTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            val active = option == selected
+            Text(
+                text = label(option),
+                style = MaterialTheme.typography.labelMedium,
+                color = when {
+                    active -> if (colors.isDark) colors.accentText else colors.onAccent
+                    enabled -> colors.textSecondary
+                    else -> colors.textMuted.copy(alpha = 0.5f)
+                },
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(min = 52.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(if (active) colors.accent.copy(alpha = if (colors.isDark) 0.13f else 0.6f) else colors.card)
+                    .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+            )
+        }
+    }
+}
+
+/** Best hang, number of hangs and the list of recent hangs (long press to delete). */
+@Composable
+private fun HistorySection(history: List<Deadhang>, best: Int, onDelete: (Deadhang) -> Unit) {
+    val colors = PrTheme.colors
+    var pendingDelete by remember { mutableStateOf<Deadhang?>(null) }
+
+    Column(Modifier.fillMaxWidth()) {
+        Eyebrow(stringResource(R.string.timer_history_eyebrow))
+        Text(stringResource(R.string.timer_history_title), style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+        Spacer(Modifier.height(12.dp))
+
+        if (history.isEmpty()) {
+            PrCard(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.timer_history_empty), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrCard(Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconTile(Icons.Rounded.EmojiEvents, background = Lime, tint = OnLime)
+                        Column {
+                            Text(formatSeconds(best), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                            Text(stringResource(R.string.timer_history_best), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                        }
+                    }
+                }
+                PrCard(Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconTile(Icons.Rounded.PanTool, background = Violet, tint = OnViolet)
+                        Column {
+                            Text(history.size.toString(), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                            Text(stringResource(R.string.timer_history_count), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                history.forEach { hang ->
+                    HangRow(hang = hang, isBest = hang.seconds == best, onDelete = { pendingDelete = hang })
+                }
+            }
+        }
+    }
+
+    pendingDelete?.let { hang ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.timer_delete_title)) },
+            text = { Text(stringResource(R.string.timer_delete_message, formatSeconds(hang.seconds))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    onDelete(hang)
+                }) { Text(stringResource(R.string.action_delete), color = colors.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.action_cancel), color = colors.textPrimary) }
+            },
+            containerColor = colors.sheet,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HangRow(hang: Deadhang, isBest: Boolean, onDelete: () -> Unit) {
+    val colors = PrTheme.colors
+    val months = stringArrayResource(R.array.months_short)
+    var menuOpen by remember { mutableStateOf(false) }
+    val date = hang.performedAt
+    val dateText = "${date.dayOfMonth} ${months[date.monthValue - 1]} ${date.year}, " + "%02d:%02d".format(date.hour, date.minute)
+    val modeText = stringResource(if (hang.mode == TimerMode.COUNTDOWN) R.string.timer_mode_down else R.string.timer_mode_up)
+
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.card)
+                .border(1.dp, if (isBest) colors.accentText.copy(alpha = 0.5f) else colors.border, RoundedCornerShape(16.dp))
+                .combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(dateText, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                Text(modeText, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+            }
+            if (isBest) {
+                Icon(
+                    Icons.Rounded.EmojiEvents,
+                    contentDescription = stringResource(R.string.timer_history_best),
+                    tint = colors.accentText,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(18.dp),
+                )
+            }
+            Text(formatSeconds(hang.seconds), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = colors.error) },
+                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = colors.error) },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+            )
         }
     }
 }
