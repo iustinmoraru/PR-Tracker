@@ -32,7 +32,7 @@
     <string name="cd_remove_exercise">Elimină %1$s</string>
 
     <!-- Workout editor -->
-    <string name="editor_eyebrow">Jurnal</string>
+    <string name="editor_eyebrow">Istoric</string>
     <string name="editor_title_edit">Editează antrenamentul</string>
     <string name="editor_name_label">Numele antrenamentului</string>
     <string name="editor_name_placeholder">ex. Upper body</string>
@@ -80,11 +80,11 @@
     <string name="nav_profile">Profil</string>
     <string name="cd_open_menu">Deschide meniul</string>
     <string name="cd_notifications">Notificări</string>
-    <string name="menu_new_routine">Rutină nouă</string>
+    <string name="menu_new_routine">Antrenament nou</string>
     <string name="menu_view">Vezi detalii</string>
     <string name="main_goal_reached">Ai atins obiectivul săptămânii. Bravo! 🎉</string>
-    <string name="main_delete_routine_title">Ștergi rutina?</string>
-    <string name="main_delete_routine_message">„%1$s” va fi ștearsă. Antrenamentele deja făcute rămân în istoric.</string>
+    <string name="main_delete_routine_title">Ștergi antrenamentul?</string>
+    <string name="main_delete_routine_message">„%1$s” va fi șters din antrenamentele tale. Ce ai făcut deja rămâne în istoric.</string>
     <string name="main_deleted">„%1$s” a fost șters.</string>
     <string name="main_sign_out_title">Ieși din cont?</string>
     <string name="main_sign_out_message">Datele tale rămân salvate în cloud și le regăsești la următoarea autentificare.</string>
@@ -96,14 +96,14 @@
     <string name="home_tagline">Hai să progresăm.</string>
     <string name="home_routines_eyebrow">Antrenamentele mele</string>
     <string name="home_routines_title">Alege și începe</string>
-    <string name="home_new_routine">Rutină nouă</string>
-    <string name="home_empty_routines_title">Nu ai încă nicio rutină</string>
+    <string name="home_new_routine">Antrenament nou</string>
+    <string name="home_empty_routines_title">Nu ai încă niciun antrenament</string>
     <string name="home_empty_routines_desc">Creează-ți antrenamentul o dată, apoi doar îl pornești.</string>
     <string name="home_load_failed">Nu am putut încărca antrenamentele. Verifică conexiunea.</string>
     <string name="home_streak">serie activă</string>
     <string name="home_this_month">luna aceasta</string>
     <string name="home_history_eyebrow">Istoric</string>
-    <string name="home_history_title">Antrenamente făcute</string>
+    <string name="home_history_title">Ce ai făcut până acum</string>
 
     <string name="progress_eyebrow">Analiză personală</string>
     <string name="progress_title">Progresul tău</string>
@@ -166,18 +166,18 @@
     <string name="routine_start">Începe antrenamentul</string>
     <string name="routine_last_done">ultima dată %1$s</string>
     <string name="routine_never_done">încă neînceput</string>
-    <string name="cd_routine_options">Opțiuni rutină</string>
-    <string name="routine_eyebrow">Rutină</string>
-    <string name="routine_title_new">Rutină nouă</string>
-    <string name="routine_title_edit">Editează rutina</string>
-    <string name="routine_name_label">Numele rutinei</string>
+    <string name="cd_routine_options">Opțiuni antrenament</string>
+    <string name="routine_eyebrow">Antrenamentele mele</string>
+    <string name="routine_title_new">Antrenament nou</string>
+    <string name="routine_title_edit">Editează antrenamentul</string>
+    <string name="routine_name_label">Numele antrenamentului</string>
     <string name="routine_name_hint">Greutățile de aici sunt ținta ta. Le poți ajusta în timpul antrenamentului.</string>
     <string name="routine_reorder_hint">Ține apăsat pe un exercițiu ca să-l muți sau să-l elimini.</string>
-    <string name="routine_save">Salvează rutina</string>
+    <string name="routine_save">Salvează antrenamentul</string>
     <string name="routine_move_up">Mută mai sus</string>
     <string name="routine_move_down">Mută mai jos</string>
-    <string name="routine_load_failed">Rutina nu mai există sau nu a putut fi încărcată.</string>
-    <string name="toast_routine_saved">Rutină salvată.</string>
+    <string name="routine_load_failed">Antrenamentul nu mai există sau nu a putut fi încărcat.</string>
+    <string name="toast_routine_saved">Antrenament salvat.</string>
 
     <!-- Live workout -->
     <string name="session_eyebrow">În desfășurare</string>
@@ -187,12 +187,12 @@
     <string name="session_finish_title">Finalizezi antrenamentul?</string>
     <string name="session_finish_confirm">Finalizează</string>
     <string name="session_summary_duration">Durată: %1$s</string>
-    <string name="session_update_routine">Păstrează greutățile și numărul de serii de azi în rutină</string>
+    <string name="session_update_routine">Păstrează greutățile și numărul de serii de azi pentru data viitoare</string>
     <string name="session_keep_going">Mai continui</string>
     <string name="session_quit_title">Renunți la antrenament?</string>
     <string name="session_quit_message">Seturile bifate nu vor fi salvate.</string>
     <string name="session_error_no_sets">Scrie repetările pentru cel puțin o serie înainte de a finaliza.</string>
-    <string name="toast_session_saved">Antrenament salvat. Îl găsești la Progres.</string>
+    <string name="toast_session_saved">Antrenament finalizat. Îl găsești la Progres.</string>
 
     <!-- Exercise log (per-set reps) -->
     <string name="log_sets_done">%1$d din %2$d serii completate</string>
@@ -202,14 +202,14 @@
     <string name="log_remove_set">Elimină seria %1$d</string>
 
     <!-- Workout details -->
-    <string name="detail_eyebrow">Antrenament</string>
+    <string name="detail_eyebrow">Istoric</string>
     <string name="detail_notes">Notițe</string>
     <string name="detail_action_failed">Operația a eșuat. Verifică conexiunea și încearcă din nou.</string>
     <string name="detail_delete_title">Ștergi antrenamentul?</string>
     <string name="detail_delete_message">„%1$s” va fi șters definitiv, împreună cu exercițiile lui.</string>
     <string name="toast_workout_deleted">Antrenament șters.</string>
     <string name="badge_pr">PR</string>
-    <string name="detail_save_as_routine">Salvează ca rutină</string>
+    <string name="detail_save_as_routine">Adaugă la antrenamentele mele</string>
     <string name="detail_edit">Editează antrenamentul</string>
     <string name="cd_more_options">Mai multe opțiuni</string>
 
