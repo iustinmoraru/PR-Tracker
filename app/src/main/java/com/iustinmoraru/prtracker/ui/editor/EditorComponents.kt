@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -125,7 +126,7 @@ internal fun ExerciseRow(
             IconTile(style.icon, background = style.background, tint = style.content, size = 48.dp, iconSize = 23.dp, cornerRadius = 14.dp)
             Column(Modifier.weight(1f)) {
                 Text(exercise.name, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(exerciseSummary(exercise), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                Text(targetSummary(exercise), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
             }
             IconButton(onClick = onRemove) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_remove_exercise, exercise.name), tint = colors.textMuted)
@@ -134,10 +135,25 @@ internal fun ExerciseRow(
     }
 }
 
-/** "4 seturi × 8 repetări · 60 kg" (weight omitted for bodyweight exercises). */
+/**
+ * What was done: "10 · 8 · 6 rep. · 60 kg" (one number per set). Older workouts without
+ * per-set reps show "4 serii × 8 rep. · 60 kg". The weight is omitted for bodyweight exercises.
+ */
 @Composable
 fun exerciseSummary(exercise: Exercise): String {
-    val base = stringResource(R.string.exercise_sets_reps, exercise.sets, exercise.reps)
-    return if (exercise.weightKg > 0) "$base · " + stringResource(R.string.weight_kg, Format.weight(exercise.weightKg)) else base
+    val base = if (exercise.repsPerSet.isNotEmpty()) {
+        stringResource(R.string.exercise_reps_per_set, exercise.repsPerSet.joinToString(" · "))
+    } else {
+        stringResource(R.string.exercise_sets_reps, exercise.sets, exercise.reps)
+    }
+    return base + weightSuffix(exercise.weightKg)
 }
 
+/** A routine target: "4 serii · 60 kg" (the reps are typed during the workout). */
+@Composable
+fun targetSummary(exercise: Exercise): String =
+    pluralStringResource(R.plurals.set_count, exercise.sets, exercise.sets) + weightSuffix(exercise.weightKg)
+
+@Composable
+private fun weightSuffix(weightKg: Double): String =
+    if (weightKg > 0) " · " + stringResource(R.string.weight_kg, Format.weight(weightKg)) else ""

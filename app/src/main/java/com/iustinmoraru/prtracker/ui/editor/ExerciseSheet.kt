@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,7 +74,6 @@ fun ExerciseSheet(
     var presetIndex by rememberSaveable { mutableIntStateOf(initialPreset?.let(ExercisePresets::indexOf) ?: 0) }
     var customName by rememberSaveable { mutableStateOf(if (initial != null && initialPreset == null) initial.name else "") }
     var sets by rememberSaveable { mutableIntStateOf(initial?.sets ?: 4) }
-    var reps by rememberSaveable { mutableIntStateOf(initial?.reps ?: 8) }
     var weight by rememberSaveable { mutableDoubleStateOf(initial?.weightKg ?: ExercisePresets[0].defaultWeightKg) }
     var showError by rememberSaveable { mutableStateOf(false) }
 
@@ -143,6 +141,8 @@ fun ExerciseSheet(
             )
 
             Spacer(Modifier.height(14.dp))
+            // Only the number of sets and the weight are chosen here; the reps of every set
+            // are typed in during the workout.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Counter(
                     label = stringResource(R.string.sheet_sets),
@@ -153,22 +153,19 @@ fun ExerciseSheet(
                     modifier = Modifier.weight(1f),
                 )
                 Counter(
-                    label = stringResource(R.string.sheet_reps),
-                    value = reps.toString(),
-                    icon = Icons.Rounded.Repeat,
-                    onDecrement = { reps = (reps - 1).coerceAtLeast(1) },
-                    onIncrement = { reps = (reps + 1).coerceAtMost(100) },
+                    label = stringResource(R.string.sheet_weight),
+                    value = stringResource(R.string.weight_kg, Format.weight(weight)),
+                    icon = Icons.Rounded.Scale,
+                    onDecrement = { weight = (weight - WEIGHT_STEP).coerceAtLeast(0.0) },
+                    onIncrement = { weight = (weight + WEIGHT_STEP).coerceAtMost(MAX_WEIGHT) },
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            Counter(
-                label = stringResource(R.string.sheet_weight),
-                value = stringResource(R.string.weight_kg, Format.weight(weight)),
-                icon = Icons.Rounded.Scale,
-                onDecrement = { weight = (weight - WEIGHT_STEP).coerceAtLeast(0.0) },
-                onIncrement = { weight = (weight + WEIGHT_STEP).coerceAtMost(MAX_WEIGHT) },
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                stringResource(R.string.sheet_reps_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted,
+                modifier = Modifier.padding(top = 8.dp),
             )
 
             if (showError) {
@@ -185,8 +182,8 @@ fun ExerciseSheet(
                     if (!WorkoutValidator.isValidExerciseName(name)) {
                         showError = true
                     } else {
-                        val base = initial ?: Exercise(name = name, category = selected.category, sets = sets, reps = reps, weightKg = weight)
-                        onSave(base.copy(name = name, category = selected.category, sets = sets, reps = reps, weightKg = weight))
+                        val base = initial ?: Exercise(name = name, category = selected.category, sets = sets, reps = 0, weightKg = weight)
+                        onSave(base.copy(name = name, category = selected.category, sets = sets, weightKg = weight))
                     }
                 },
             )

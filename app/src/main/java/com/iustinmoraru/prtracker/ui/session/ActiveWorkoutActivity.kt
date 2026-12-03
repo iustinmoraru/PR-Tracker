@@ -13,7 +13,7 @@ import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
 
 /**
- * Live workout started from a routine: stopwatch, sets to tick off, rest timer.
+ * Live workout started from a routine: stopwatch and the reps typed for every set.
  * When finished, the session is stored as a completed workout and its details are shown.
  */
 class ActiveWorkoutActivity : ThemedActivity() {
@@ -27,13 +27,11 @@ class ActiveWorkoutActivity : ThemedActivity() {
             return
         }
         val actions = SessionActions(
-            toggleSet = viewModel::toggleSet,
+            onRepsChange = viewModel::onRepsChange,
             addSet = viewModel::addSet,
             removeSet = viewModel::removeSet,
-            changeReps = viewModel::changeReps,
             changeWeight = viewModel::changeWeight,
-            skipRest = viewModel::skipRest,
-            adjustRest = viewModel::adjustRest,
+            hintsFor = viewModel::hintsFor,
             finish = viewModel::finish,
         )
         setThemedContent {

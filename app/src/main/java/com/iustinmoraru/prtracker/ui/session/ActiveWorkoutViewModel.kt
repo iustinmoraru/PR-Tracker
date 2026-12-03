@@ -16,6 +16,7 @@ import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.notifications.RecordNotifier
+import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,18 +25,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
-
-/** One exercise during a live session: the plan plus what the user actually did. */
-data class SessionExercise(
-    val exercise: Exercise,
-    val reps: Int,
-    val weightKg: Double,
-    /** One entry per planned set; true once the set is ticked off. */
-    val setsDone: List<Boolean>,
-) {
-    val completedSets: Int
-        get() = setsDone.count { it }
-}
 
 /** Why a session could not be finished. */
 enum class SessionError { NO_SETS_DONE, SAVE_FAILED }
@@ -46,32 +35,24 @@ data class ActiveWorkoutUiState(
     val routineName: String = "",
     /** Wall-clock start (epoch millis); the elapsed time is derived from it. */
     val startedAtMillis: Long = 0L,
-    val exercises: List<SessionExercise> = emptyList(),
-    /** When the current rest period ends (epoch millis), or null when not resting. */
-    val restEndsAtMillis: Long? = null,
-    val restSeconds: Int = DEFAULT_REST_SECONDS,
+    val exercises: List<ExerciseLog> = emptyList(),
     val isFinishing: Boolean = false,
     val error: SessionError? = null,
     /** Id of the saved workout once the session is finished. */
     val savedWorkoutId: String? = null,
     val newRecords: List<Exercise> = emptyList(),
 ) {
-    val totalSets: Int get() = exercises.sumOf { it.setsDone.size }
+    val totalSets: Int get() = exercises.sumOf { it.reps.size }
     val completedSets: Int get() = exercises.sumOf { it.completedSets }
-    val volumeKg: Double get() = exercises.sumOf { it.completedSets * it.reps * it.weightKg }
-
-    companion object {
-        const val DEFAULT_REST_SECONDS = 90
-    }
 }
 
 /**
- * Runs a workout started from a routine: counts the elapsed time, tracks the sets the user
- * ticks off (with the actual reps and weight) and, on finish, saves a completed workout so it
- * shows up in the history, progress and personal records.
+ * Runs a workout started from a routine: counts the elapsed time and records the reps the
+ * user types for every set. On finish it saves a completed workout, so it shows up in the
+ * history, progress and personal records.
  *
- * The start time is kept in [SavedStateHandle], so the stopwatch survives rotation and the
- * process being killed in the background.
+ * The start time and the typed reps are kept in [SavedStateHandle], so nothing is lost on
+ * rotation or when Android kills the app in the background.
  */
 class ActiveWorkoutViewModel(
     private val routineRepository: RoutineRepository,
@@ -102,43 +83,24 @@ class ActiveWorkoutViewModel(
         }
         val restored = savedStateHandle.get<ArrayList<String>>(KEY_PROGRESS)
         val exercises = loaded.exercises.mapIndexed { index, exercise ->
-            restored?.getOrNull(index)?.let { decode(exercise, it) }
-                ?: SessionExercise(exercise, exercise.reps, exercise.weightKg, List(exercise.sets) { false })
+            restored?.getOrNull(index)?.let { decode(exercise, it) } ?: ExerciseLog.empty(exercise)
         }
         _uiState.update { it.copy(isLoading = false, routineName = loaded.name, exercises = exercises) }
     }
 
-    // ---- Set tracking ----
+    /** Reps typed last time for this exercise, shown as placeholders. */
+    fun hintsFor(index: Int): List<Int> = routine?.exercises?.getOrNull(index)?.repsPerSet.orEmpty()
 
-    fun toggleSet(exerciseIndex: Int, setIndex: Int) {
-        var completedNow = false
-        updateExercise(exerciseIndex) { item ->
-            val done = item.setsDone.toMutableList()
-            done[setIndex] = !done[setIndex]
-            completedNow = done[setIndex]
-            item.copy(setsDone = done)
-        }
-        // Ticking a set off starts the rest timer.
-        if (completedNow) startRest()
-    }
+    fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) =
+        updateExercise(exerciseIndex) { it.withReps(setIndex, text) }
 
-    fun addSet(exerciseIndex: Int) = updateExercise(exerciseIndex) { item ->
-        if (item.setsDone.size >= MAX_SETS) item else item.copy(setsDone = item.setsDone + false)
-    }
+    fun addSet(exerciseIndex: Int) = updateExercise(exerciseIndex) { it.withAddedSet() }
 
-    fun removeSet(exerciseIndex: Int) = updateExercise(exerciseIndex) { item ->
-        if (item.setsDone.size <= 1) item else item.copy(setsDone = item.setsDone.dropLast(1))
-    }
+    fun removeSet(exerciseIndex: Int, setIndex: Int) = updateExercise(exerciseIndex) { it.withoutSet(setIndex) }
 
-    fun changeReps(exerciseIndex: Int, delta: Int) = updateExercise(exerciseIndex) { item ->
-        item.copy(reps = (item.reps + delta).coerceIn(1, 100))
-    }
+    fun changeWeight(exerciseIndex: Int, delta: Double) = updateExercise(exerciseIndex) { it.withWeightChange(delta) }
 
-    fun changeWeight(exerciseIndex: Int, delta: Double) = updateExercise(exerciseIndex) { item ->
-        item.copy(weightKg = (item.weightKg + delta).coerceIn(0.0, 500.0))
-    }
-
-    private fun updateExercise(index: Int, change: (SessionExercise) -> SessionExercise) {
+    private fun updateExercise(index: Int, change: (ExerciseLog) -> ExerciseLog) {
         _uiState.update { state ->
             if (index !in state.exercises.indices) return@update state
             state.copy(
@@ -149,34 +111,16 @@ class ActiveWorkoutViewModel(
         persistProgress()
     }
 
-    // ---- Rest timer ----
-
-    fun startRest() = _uiState.update { it.copy(restEndsAtMillis = clock() + it.restSeconds * 1000L) }
-
-    fun skipRest() = _uiState.update { it.copy(restEndsAtMillis = null) }
-
-    /** Adds or removes 15 s from the current rest (and remembers it for the next sets). */
-    fun adjustRest(deltaSeconds: Int) = _uiState.update { state ->
-        val newSeconds = (state.restSeconds + deltaSeconds).coerceIn(15, 600)
-        state.copy(
-            restSeconds = newSeconds,
-            restEndsAtMillis = state.restEndsAtMillis?.let { (it + deltaSeconds * 1000L).coerceAtLeast(clock()) },
-        )
-    }
-
-    // ---- Finish ----
-
     /**
-     * Saves the session as a completed workout. Only ticked-off sets count.
-     * When [updateRoutine] is true the routine keeps today's reps and weights as new targets.
+     * Saves the session as a completed workout. Only sets with reps filled in count.
+     * When [updateRoutine] is true the routine keeps today's weights and number of sets, and
+     * today's reps become the hints for next time.
      */
     fun finish(updateRoutine: Boolean) {
         val state = _uiState.value
         val currentRoutine = routine ?: return
         if (state.isFinishing) return
-        val performed = state.exercises.filter { it.completedSets > 0 }.map {
-            it.exercise.copy(sets = it.completedSets, reps = it.reps, weightKg = it.weightKg)
-        }
+        val performed = state.exercises.mapNotNull { it.toPerformed() }
         if (performed.isEmpty()) {
             _uiState.update { it.copy(error = SessionError.NO_SETS_DONE) }
             return
@@ -192,7 +136,7 @@ class ActiveWorkoutViewModel(
             exercises = performed,
         )
 
-        _uiState.update { it.copy(isFinishing = true, error = null, restEndsAtMillis = null) }
+        _uiState.update { it.copy(isFinishing = true, error = null) }
         viewModelScope.launch {
             val history = runCatching { workoutRepository.observeWorkouts().first() }.getOrDefault(emptyList())
             workoutRepository.save(workout)
@@ -200,7 +144,13 @@ class ActiveWorkoutViewModel(
                     val records = WorkoutStats.newRecords(history, workout)
                     notifier.notifyNewRecords(records)
                     val newTargets = if (updateRoutine) {
-                        state.exercises.map { it.exercise.copy(sets = it.setsDone.size, reps = it.reps, weightKg = it.weightKg) }
+                        state.exercises.map { log ->
+                            log.exercise.copy(
+                                sets = log.reps.size,
+                                weightKg = log.weightKg,
+                                repsPerSet = log.repsValues.filter { it > 0 }.ifEmpty { log.exercise.repsPerSet },
+                            )
+                        }
                     } else {
                         null
                     }
@@ -214,29 +164,25 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    // ---- Persistence of the ticked sets (survives process death) ----
+    // ---- Persistence of the typed reps (survives process death) ----
 
     private fun persistProgress() {
         savedStateHandle[KEY_PROGRESS] = ArrayList(_uiState.value.exercises.map(::encode))
     }
 
-    /** "reps|weight|1010" — compact enough for the saved instance state bundle. */
-    private fun encode(item: SessionExercise): String =
-        "${item.reps}|${item.weightKg}|" + item.setsDone.joinToString("") { if (it) "1" else "0" }
+    /** "weight|10,8,,6" — empty entries are sets not filled in yet. */
+    private fun encode(log: ExerciseLog): String = "${log.weightKg}|" + log.reps.joinToString(",")
 
-    private fun decode(exercise: Exercise, value: String): SessionExercise? {
+    private fun decode(exercise: Exercise, value: String): ExerciseLog? {
         val parts = value.split("|")
-        if (parts.size != 3) return null
-        val reps = parts[0].toIntOrNull() ?: return null
-        val weight = parts[1].toDoubleOrNull() ?: return null
-        val sets = parts[2].map { it == '1' }.ifEmpty { return null }
-        return SessionExercise(exercise, reps, weight, sets)
+        if (parts.size != 2) return null
+        val weight = parts[0].toDoubleOrNull() ?: return null
+        return ExerciseLog(exercise, weight, parts[1].split(","))
     }
 
     companion object {
         private const val KEY_STARTED_AT = "started_at"
         private const val KEY_PROGRESS = "progress"
-        private const val MAX_SETS = 20
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

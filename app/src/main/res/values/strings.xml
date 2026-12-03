@@ -21,7 +21,8 @@
     <!-- Workouts (shared) -->
     <string name="duration_minutes">%1$d min</string>
     <string name="weight_kg">%1$s kg</string>
-    <string name="exercise_sets_reps">%1$d seturi × %2$d repetări</string>
+    <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
+    <string name="exercise_reps_per_set">%1$s rep.</string>
     <string name="status_done">Făcut</string>
     <string name="status_planned">Planificat</string>
     <string name="category_strength">Forță</string>
@@ -57,8 +58,8 @@
     <string name="sheet_title_add">Adaugă exercițiu</string>
     <string name="sheet_title_edit">Editează exercițiul</string>
     <string name="sheet_custom_name">Nume personalizat (opțional)</string>
-    <string name="sheet_sets">Seturi</string>
-    <string name="sheet_reps">Repetări</string>
+    <string name="sheet_sets">Serii</string>
+    <string name="sheet_reps_hint">Repetările le scrii pentru fiecare serie, în timpul antrenamentului.</string>
     <string name="sheet_weight">Greutate</string>
     <string name="sheet_submit_add">Adaugă în antrenament</string>
     <string name="sheet_submit_edit">Salvează exercițiul</string>
@@ -189,26 +190,24 @@
     <!-- Live workout -->
     <string name="session_eyebrow">În desfășurare</string>
     <string name="session_duration">Durată</string>
-    <string name="session_progress">%1$d/%2$d seturi</string>
-    <string name="session_sets_done">%1$d din %2$d seturi făcute</string>
-    <string name="session_add_set">Adaugă un set</string>
-    <string name="session_remove_set">Elimină un set</string>
-    <string name="session_set_label">Setul %1$d</string>
-    <string name="session_set_done">Făcut</string>
-    <string name="session_set_pending">De făcut</string>
-    <string name="session_rest">Pauză</string>
-    <string name="session_skip">Sari</string>
+    <string name="session_progress">%1$d/%2$d serii completate</string>
     <string name="session_finish">Finalizează antrenamentul</string>
     <string name="session_finish_title">Finalizezi antrenamentul?</string>
     <string name="session_finish_confirm">Finalizează</string>
     <string name="session_summary_duration">Durată: %1$s</string>
-    <string name="session_summary_volume">Volum: %1$s kg</string>
-    <string name="session_update_routine">Păstrează greutățile și repetările de azi în rutină</string>
+    <string name="session_update_routine">Păstrează greutățile și numărul de serii de azi în rutină</string>
     <string name="session_keep_going">Mai continui</string>
     <string name="session_quit_title">Renunți la antrenament?</string>
     <string name="session_quit_message">Seturile bifate nu vor fi salvate.</string>
-    <string name="session_error_no_sets">Bifează cel puțin un set înainte de a finaliza.</string>
+    <string name="session_error_no_sets">Scrie repetările pentru cel puțin o serie înainte de a finaliza.</string>
     <string name="toast_session_saved">Antrenament salvat. Îl găsești la Progres.</string>
+
+    <!-- Exercise log (per-set reps) -->
+    <string name="log_sets_done">%1$d din %2$d serii completate</string>
+    <string name="log_set_label">Seria %1$d</string>
+    <string name="log_reps_suffix">rep.</string>
+    <string name="log_add_set">Adaugă serie</string>
+    <string name="log_remove_set">Elimină seria %1$d</string>
 
     <!-- Workout details -->
     <string name="detail_eyebrow">Antrenament</string>
@@ -292,6 +291,11 @@
         <item quantity="one">Mai ai %d antrenament până la obiectivul săptămânii.</item>
         <item quantity="few">Mai ai %d antrenamente până la obiectivul săptămânii.</item>
         <item quantity="other">Mai ai %d de antrenamente până la obiectivul săptămânii.</item>
+    </plurals>
+    <plurals name="set_count">
+        <item quantity="one">%d serie</item>
+        <item quantity="few">%d serii</item>
+        <item quantity="other">%d de serii</item>
     </plurals>
     <plurals name="exercise_count">
         <item quantity="one">%d exercițiu</item>
