@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -65,7 +66,13 @@ import com.iustinmoraru.prtracker.ui.theme.PrTheme
  * Uses the accelerometer (shake to start/pause), vibration and keeps the screen on while running.
  */
 @Composable
-fun TimerTab(state: TimerUiState, onToggle: () -> Unit, onReset: () -> Unit, onSelectDuration: (Int) -> Unit) {
+fun TimerTab(
+    state: TimerUiState,
+    onToggle: () -> Unit,
+    onReset: () -> Unit,
+    onSelectDuration: (Int) -> Unit,
+    bottomPadding: Dp,
+) {
     val colors = PrTheme.colors
     val context = LocalContext.current
     val view = LocalView.current
@@ -97,7 +104,7 @@ fun TimerTab(state: TimerUiState, onToggle: () -> Unit, onReset: () -> Unit, onS
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 120.dp),
+            .padding(bottom = bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(20.dp))

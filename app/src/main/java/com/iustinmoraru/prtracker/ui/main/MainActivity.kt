@@ -66,13 +66,14 @@ class MainActivity : ThemedActivity() {
                 onDelete = viewModel::delete,
                 onSignOut = ::signOut,
                 onMessageShown = viewModel::onMessageShown,
-                timerContent = {
+                timerContent = { bottomPadding ->
                     val timerState by timerViewModel.uiState.collectAsStateWithLifecycle()
                     TimerTab(
                         state = timerState,
                         onToggle = timerViewModel::toggle,
                         onReset = timerViewModel::reset,
                         onSelectDuration = timerViewModel::selectDuration,
+                        bottomPadding = bottomPadding,
                     )
                 },
             )

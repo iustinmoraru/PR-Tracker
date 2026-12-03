@@ -58,11 +58,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.BuildConfig
 import com.iustinmoraru.prtracker.R
@@ -73,6 +76,9 @@ import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import kotlinx.coroutines.launch
+
+/** Used until the bottom bar has been measured on the first frame. */
+private val DEFAULT_BOTTOM_BAR_HEIGHT = 110.dp
 
 /** Tabs of the bottom navigation (the "+" button opens a separate activity). */
 enum class MainTab { HOME, PROGRESS, TIMER, PROFILE }
@@ -94,7 +100,7 @@ fun MainScreen(
     onDelete: (Workout) -> Unit,
     onSignOut: () -> Unit,
     onMessageShown: () -> Unit,
-    timerContent: @Composable () -> Unit,
+    timerContent: @Composable (bottomPadding: Dp) -> Unit,
 ) {
     val colors = PrTheme.colors
     val context = LocalContext.current
@@ -104,6 +110,12 @@ fun MainScreen(
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
+    // Height of the floating bottom bar, including the system navigation inset.
+    // Scrollable content is padded by it so nothing ends up hidden behind the bar.
+    var bottomBarHeight by remember { mutableStateOf(DEFAULT_BOTTOM_BAR_HEIGHT) }
+    val contentBottomPadding = bottomBarHeight + 24.dp
 
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
@@ -150,14 +162,14 @@ fun MainScreen(
                 modifier = Modifier.weight(1f),
             ) { current ->
                 if (current == MainTab.TIMER) {
-                    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp)) { timerContent() }
+                    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp)) { timerContent(contentBottomPadding) }
                 } else {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 120.dp),
+                            .padding(bottom = contentBottomPadding),
                     ) {
                         when (current) {
                             MainTab.HOME -> HomeTab(state, onAdd = navigation.addWorkout, actions = actions)
@@ -179,8 +191,7 @@ fun MainScreen(
             snackbarHostState,
             Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 92.dp, start = 16.dp, end = 16.dp),
+                .padding(bottom = bottomBarHeight + 8.dp, start = 16.dp, end = 16.dp),
         )
 
         BottomNavBar(
@@ -189,6 +200,7 @@ fun MainScreen(
             onAdd = navigation.addWorkout,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } }
                 .navigationBarsPadding()
                 .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
         )
