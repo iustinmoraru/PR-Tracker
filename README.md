@@ -1,18 +1,18 @@
 # PR Tracker
 
-Aplicație Android pentru monitorizarea progresului la sală: îți creezi o dată **rutinele** (antrenamentele tale), le pornești cu un tap, bifezi seturile, iar la final antrenamentul intră automat în progres și îți actualizează **recordurile personale (PR-urile)**.
+Aplicație Android pentru monitorizarea progresului la sală: îți creezi o dată **rutinele** (antrenamentele tale), le pornești cu un tap, scrii repetările pentru fiecare serie, iar la final antrenamentul intră automat în progres și îți actualizează **recordurile personale (PR-urile)**.
 
 Proiect realizat pentru laboratorul de Calcul Mobil.
 
 ## Funcționalități
 
 - **Autentificare** cu Google (Credential Manager) sau cu email și parolă, cu validarea datelor și mesaje de eroare clare.
-- **Rutine**: antrenamente reutilizabile (nume + exerciții cu seturi × repetări × greutate țintă), create o singură dată.
-- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, bifezi seturile, ajustezi repetările și greutatea, iar după fiecare set pornește automat pauza. La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile noi.
-- **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, volum lunar, istoric.
-- **Istoric**: detalii pentru fiecare antrenament, editare, ștergere, „Salvează ca rutină” și înregistrare manuală.
+- **Rutine**: antrenamente reutilizabile (nume + exerciții cu numărul de serii și greutatea țintă), create o singură dată.
+- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii câte repetări ai făcut (cu sugestia de data trecută). Poți ajusta greutatea și adăuga sau scoate serii. La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile și seriile noi.
+- **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
+- **Istoric**: detalii pentru fiecare antrenament, editare serie cu serie, ștergere și „Salvează ca rutină”.
 - **Recorduri personale (PR)**: calculate automat din antrenamentele finalizate, cu notificare la fiecare record nou și istoric pe exercițiu cu grafic.
-- **Progres**: volum total, minute, antrenamente finalizate, consistența din ultimele 7 zile.
+- **Progres**: antrenamente finalizate (luna aceasta vs. luna trecută), serie de săptămâni, numărul de PR-uri, minute, consistența din ultimele 7 zile.
 - **Deadhang timer**: cronometru pentru priză, pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație și notificare la final.
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
 - Funcționează și **offline** (cache Firestore), cu sincronizare automată.
@@ -22,7 +22,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 | Criteriu | Implementare |
 |---|---|
 | Autentificare și validare | `LoginActivity`, `AuthRepository`, `AuthValidator` (+ teste unitare) |
-| Evenimente UI | click, long click (meniu contextual pe rutine, antrenamente și exerciții), bifarea seturilor, scuturare (senzor), vibrație, notificări |
+| Evenimente UI | click, long click (meniu contextual pe rutine, antrenamente și exerciții), introducerea repetărilor pe serii (text), scuturare (senzor), vibrație, notificări |
 | Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutEditorActivity`, `WorkoutDetailActivity`, `ExerciseHistoryActivity`, `SettingsActivity` |
 | Meniu funcțional | meniul de opțiuni din header, meniul contextual (long press), meniul ⋮ din detalii, bara de navigare |
 | Stocare date | Cloud Firestore (cloud) + DataStore (local) |
@@ -54,7 +54,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
 │   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
 │   └── workout/             # antrenamente + WorkoutRepository (Firestore)
 ├── domain/                  # logică pură Kotlin, testată unitar
-│   ├── stats/               # PR-uri, serii, volum, istoric
+│   ├── stats/               # PR-uri, serii de săptămâni, statistici lunare, istoric
 │   └── validation/          # validări pentru autentificare și antrenamente
 ├── notifications/           # AppNotifier (canale + notificări)
 ├── sensors/                 # ShakeDetector (accelerometru)
