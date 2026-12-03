@@ -50,7 +50,6 @@ class MainActivity : ThemedActivity() {
             newRoutine = { startActivity(RoutineEditorActivity.intent(this)) },
             startRoutine = { startActivity(ActiveWorkoutActivity.intent(this, it.id)) },
             editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
-            logWorkout = { startActivity(WorkoutEditorActivity.intent(this)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
             editWorkout = { startActivity(WorkoutEditorActivity.intent(this, it.id)) },
             openRecord = { startActivity(ExerciseHistoryActivity.intent(this, it)) },
@@ -67,7 +66,6 @@ class MainActivity : ThemedActivity() {
             MainScreen(
                 state = state,
                 navigation = navigation,
-                onToggleStatus = viewModel::toggleStatus,
                 onDelete = viewModel::delete,
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onSignOut = ::signOut,

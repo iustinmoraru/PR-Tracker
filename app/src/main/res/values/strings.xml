@@ -24,7 +24,6 @@
     <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
     <string name="exercise_reps_per_set">%1$s rep.</string>
     <string name="status_done">Făcut</string>
-    <string name="status_planned">Planificat</string>
     <string name="category_strength">Forță</string>
     <string name="category_grip">Priză</string>
     <string name="category_mobility">Mobilitate</string>
@@ -34,14 +33,11 @@
 
     <!-- Workout editor -->
     <string name="editor_eyebrow">Jurnal</string>
-    <string name="editor_title_new">Antrenament nou</string>
     <string name="editor_title_edit">Editează antrenamentul</string>
     <string name="editor_name_label">Numele antrenamentului</string>
     <string name="editor_name_placeholder">ex. Upper body</string>
     <string name="editor_date">Data</string>
     <string name="editor_duration">Durată</string>
-    <string name="editor_completed">Antrenament finalizat</string>
-    <string name="editor_completed_desc">Doar antrenamentele finalizate contează la PR-uri</string>
     <string name="editor_exercises">Exerciții</string>
     <string name="editor_no_exercises">Niciunul adăugat</string>
     <string name="editor_add_exercise">Adaugă exercițiu</string>
@@ -85,10 +81,7 @@
     <string name="cd_open_menu">Deschide meniul</string>
     <string name="cd_notifications">Notificări</string>
     <string name="menu_new_routine">Rutină nouă</string>
-    <string name="menu_log_workout">Înregistrează manual un antrenament</string>
     <string name="menu_view">Vezi detalii</string>
-    <string name="menu_mark_done">Marchează finalizat</string>
-    <string name="menu_mark_planned">Marchează planificat</string>
     <string name="main_goal_reached">Ai atins obiectivul săptămânii. Bravo! 🎉</string>
     <string name="main_delete_routine_title">Ștergi rutina?</string>
     <string name="main_delete_routine_message">„%1$s” va fi ștearsă. Antrenamentele deja făcute rămân în istoric.</string>
@@ -211,18 +204,14 @@
 
     <!-- Workout details -->
     <string name="detail_eyebrow">Antrenament</string>
-    <string name="detail_volume">Volum total</string>
     <string name="detail_notes">Notițe</string>
-    <string name="detail_mark_done">Marchează ca finalizat</string>
-    <string name="detail_mark_planned">Mută înapoi la planificate</string>
-    <string name="detail_marked_done">Antrenament finalizat. Bravo!</string>
-    <string name="detail_marked_planned">Antrenamentul este din nou planificat.</string>
     <string name="detail_action_failed">Operația a eșuat. Verifică conexiunea și încearcă din nou.</string>
     <string name="detail_delete_title">Ștergi antrenamentul?</string>
     <string name="detail_delete_message">„%1$s” va fi șters definitiv, împreună cu exercițiile lui.</string>
     <string name="toast_workout_deleted">Antrenament șters.</string>
     <string name="badge_pr">PR</string>
     <string name="detail_save_as_routine">Salvează ca rutină</string>
+    <string name="detail_edit">Editează antrenamentul</string>
     <string name="cd_more_options">Mai multe opțiuni</string>
 
     <!-- Authentication -->

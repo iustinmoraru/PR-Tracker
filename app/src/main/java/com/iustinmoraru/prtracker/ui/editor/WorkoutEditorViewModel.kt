@@ -17,6 +17,7 @@ import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.domain.validation.WorkoutError
 import com.iustinmoraru.prtracker.domain.validation.WorkoutValidator
 import com.iustinmoraru.prtracker.notifications.RecordNotifier
+import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,16 +30,14 @@ import java.time.LocalDate
 data class SavedEvent(val result: SaveResult, val newRecords: List<Exercise>)
 
 data class EditorUiState(
-    val isEditing: Boolean = false,
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
+    val loadFailed: Boolean = false,
     val name: String = "",
     val date: LocalDate = LocalDate.now(),
     val durationMinutes: Int = 50,
-    val isCompleted: Boolean = true,
     val notes: String = "",
-    val exercises: List<Exercise> = emptyList(),
+    val exercises: List<ExerciseLog> = emptyList(),
     val error: WorkoutError? = null,
-    val loadFailed: Boolean = false,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
     val hasChanges: Boolean = false,
@@ -46,8 +45,8 @@ data class EditorUiState(
 )
 
 /**
- * Create / edit form for a workout ([WorkoutEditorActivity]).
- * When a workout id is passed in the intent, the existing workout is loaded and overwritten.
+ * Edits a workout from the history ([WorkoutEditorActivity]) with the same per-set layout as
+ * the live workout: name, date, duration, notes and the reps typed for every set.
  */
 class WorkoutEditorViewModel(
     private val repository: WorkoutRepository,
@@ -55,17 +54,17 @@ class WorkoutEditorViewModel(
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val workoutId: String? = savedStateHandle[WorkoutEditorActivity.EXTRA_WORKOUT_ID]
+    private val workoutId: String = checkNotNull(savedStateHandle[WorkoutEditorActivity.EXTRA_WORKOUT_ID])
 
-    private val _uiState = MutableStateFlow(EditorUiState(isEditing = workoutId != null, isLoading = workoutId != null))
+    private val _uiState = MutableStateFlow(EditorUiState())
     val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
     init {
-        if (workoutId != null) load(workoutId)
+        load()
     }
 
-    private fun load(id: String) = viewModelScope.launch {
-        val workout = runCatching { repository.observeWorkout(id).first() }.getOrNull()
+    private fun load() = viewModelScope.launch {
+        val workout = runCatching { repository.observeWorkout(workoutId).first() }.getOrNull()
         _uiState.update {
             if (workout == null) {
                 it.copy(isLoading = false, loadFailed = true)
@@ -75,9 +74,8 @@ class WorkoutEditorViewModel(
                     name = workout.name,
                     date = workout.date,
                     durationMinutes = workout.durationMinutes,
-                    isCompleted = workout.isCompleted,
                     notes = workout.notes,
-                    exercises = workout.exercises,
+                    exercises = workout.exercises.map(ExerciseLog::fromPerformed),
                 )
             }
         }
@@ -87,6 +85,10 @@ class WorkoutEditorViewModel(
     private fun edit(change: (EditorUiState) -> EditorUiState) =
         _uiState.update { change(it).copy(hasChanges = true, error = null, saveFailed = false) }
 
+    private fun editExercise(index: Int, change: (ExerciseLog) -> ExerciseLog) = edit { state ->
+        state.copy(exercises = state.exercises.mapIndexed { i, log -> if (i == index) change(log) else log })
+    }
+
     fun onNameChange(value: String) = edit { it.copy(name = value.take(Workout.MAX_NAME_LENGTH)) }
 
     fun onDateChange(value: LocalDate) = edit { it.copy(date = value) }
@@ -95,30 +97,33 @@ class WorkoutEditorViewModel(
         it.copy(durationMinutes = (it.durationMinutes + delta).coerceIn(Workout.MIN_DURATION, Workout.MAX_DURATION))
     }
 
-    fun onCompletedChange(value: Boolean) = edit { it.copy(isCompleted = value) }
-
     fun onNotesChange(value: String) = edit { it.copy(notes = value.take(Workout.MAX_NOTES_LENGTH)) }
 
-    /** Adds a new exercise, or replaces the one with the same id (editing from the sheet). */
-    fun onExerciseSaved(exercise: Exercise) = edit { state ->
-        val exists = state.exercises.any { it.id == exercise.id }
-        state.copy(
-            exercises = if (exists) state.exercises.map { if (it.id == exercise.id) exercise else it } else state.exercises + exercise,
-        )
-    }
+    fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) = editExercise(exerciseIndex) { it.withReps(setIndex, text) }
 
-    fun onExerciseRemoved(id: String) = edit { state -> state.copy(exercises = state.exercises.filterNot { it.id == id }) }
+    fun onAddSet(exerciseIndex: Int) = editExercise(exerciseIndex) { it.withAddedSet() }
+
+    fun onRemoveSet(exerciseIndex: Int, setIndex: Int) = editExercise(exerciseIndex) { it.withoutSet(setIndex) }
+
+    fun onWeightChange(exerciseIndex: Int, delta: Double) = editExercise(exerciseIndex) { it.withWeightChange(delta) }
+
+    fun onExerciseAdded(exercise: Exercise) = edit { it.copy(exercises = it.exercises + ExerciseLog.empty(exercise)) }
+
+    fun onExerciseRemoved(index: Int) = edit { state ->
+        state.copy(exercises = state.exercises.filterIndexed { i, _ -> i != index })
+    }
 
     fun save() {
         val state = _uiState.value
         if (state.isSaving || state.isLoading) return
         val workout = Workout(
-            id = workoutId.orEmpty(),
+            id = workoutId,
             name = state.name.trim(),
             date = state.date,
             durationMinutes = state.durationMinutes,
-            status = if (state.isCompleted) WorkoutStatus.COMPLETED else WorkoutStatus.PLANNED,
-            exercises = state.exercises,
+            status = WorkoutStatus.COMPLETED,
+            // Exercises without any filled-in set are dropped.
+            exercises = state.exercises.mapNotNull { it.toPerformed() },
             notes = state.notes.trim(),
         )
         WorkoutValidator.validate(workout)?.let { error ->
@@ -129,14 +134,10 @@ class WorkoutEditorViewModel(
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
             // Compare against the history *before* saving, to detect newly beaten records.
-            val history = if (workout.isCompleted) {
-                runCatching { repository.observeWorkouts().first() }.getOrDefault(emptyList())
-            } else {
-                emptyList()
-            }
+            val history = runCatching { repository.observeWorkouts().first() }.getOrDefault(emptyList())
             repository.save(workout)
                 .onSuccess { (_, result) ->
-                    val records = if (workout.isCompleted) WorkoutStats.newRecords(history, workout) else emptyList()
+                    val records = WorkoutStats.newRecords(history, workout)
                     notifier.notifyNewRecords(records)
                     _uiState.update { it.copy(isSaving = false, hasChanges = false, saved = SavedEvent(result, records)) }
                 }

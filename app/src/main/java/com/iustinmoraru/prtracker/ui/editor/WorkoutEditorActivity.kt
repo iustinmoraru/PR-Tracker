@@ -12,13 +12,30 @@ import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.workout.SaveResult
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 
-/** Creates a new workout or edits an existing one (when [EXTRA_WORKOUT_ID] is set). */
+/** Edits a workout from the history (name, date, duration, notes and the reps of every set). */
 class WorkoutEditorActivity : ThemedActivity() {
 
     private val viewModel: WorkoutEditorViewModel by viewModels { WorkoutEditorViewModel.Factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getStringExtra(EXTRA_WORKOUT_ID) == null) {
+            finish()
+            return
+        }
+        val actions = EditorActions(
+            onNameChange = viewModel::onNameChange,
+            onDateChange = viewModel::onDateChange,
+            onDurationChange = viewModel::onDurationChange,
+            onNotesChange = viewModel::onNotesChange,
+            onRepsChange = viewModel::onRepsChange,
+            onAddSet = viewModel::onAddSet,
+            onRemoveSet = viewModel::onRemoveSet,
+            onWeightChange = viewModel::onWeightChange,
+            onExerciseAdded = viewModel::onExerciseAdded,
+            onExerciseRemoved = viewModel::onExerciseRemoved,
+            onSave = viewModel::save,
+        )
         setThemedContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -26,18 +43,7 @@ class WorkoutEditorActivity : ThemedActivity() {
                 state.saved?.let { onSaved(it) }
             }
 
-            WorkoutEditorScreen(
-                state = state,
-                onBack = ::finish,
-                onNameChange = viewModel::onNameChange,
-                onDateChange = viewModel::onDateChange,
-                onDurationChange = viewModel::onDurationChange,
-                onCompletedChange = viewModel::onCompletedChange,
-                onNotesChange = viewModel::onNotesChange,
-                onExerciseSaved = viewModel::onExerciseSaved,
-                onExerciseRemoved = viewModel::onExerciseRemoved,
-                onSave = viewModel::save,
-            )
+            WorkoutEditorScreen(state = state, actions = actions, onBack = ::finish)
         }
     }
 
@@ -55,10 +61,8 @@ class WorkoutEditorActivity : ThemedActivity() {
     companion object {
         const val EXTRA_WORKOUT_ID = "workout_id"
 
-        /** Pass a [workoutId] to edit an existing workout; omit it to create a new one. */
-        fun intent(context: Context, workoutId: String? = null) =
-            Intent(context, WorkoutEditorActivity::class.java).apply {
-                if (workoutId != null) putExtra(EXTRA_WORKOUT_ID, workoutId)
-            }
+        /** Edits the workout [workoutId] from the history. */
+        fun intent(context: Context, workoutId: String) =
+            Intent(context, WorkoutEditorActivity::class.java).putExtra(EXTRA_WORKOUT_ID, workoutId)
     }
 }

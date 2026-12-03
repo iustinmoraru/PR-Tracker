@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -90,8 +89,6 @@ data class MainNavigation(
     val newRoutine: () -> Unit,
     val startRoutine: (Routine) -> Unit,
     val editRoutine: (Routine) -> Unit,
-    /** Manually log a workout done without the live session. */
-    val logWorkout: () -> Unit,
     val openWorkout: (Workout) -> Unit,
     val editWorkout: (Workout) -> Unit,
     val openRecord: (PersonalRecord) -> Unit,
@@ -102,7 +99,6 @@ data class MainNavigation(
 fun MainScreen(
     state: MainUiState,
     navigation: MainNavigation,
-    onToggleStatus: (Workout) -> Unit,
     onDelete: (Workout) -> Unit,
     onDeleteRoutine: (Routine) -> Unit,
     onSignOut: () -> Unit,
@@ -128,9 +124,6 @@ fun MainScreen(
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         val text = when (message) {
-            is MainMessage.NewRecords -> context.getString(R.string.toast_new_record, message.exercises.joinToString { it.name })
-            is MainMessage.StatusChanged ->
-                context.getString(if (message.completed) R.string.detail_marked_done else R.string.detail_marked_planned)
             is MainMessage.Deleted -> context.getString(R.string.main_deleted, message.name)
             is MainMessage.RoutineDeleted -> context.getString(R.string.main_deleted, message.name)
             MainMessage.ActionFailed -> context.getString(R.string.detail_action_failed)
@@ -142,7 +135,6 @@ fun MainScreen(
     val actions = WorkoutActions(
         open = navigation.openWorkout,
         edit = navigation.editWorkout,
-        toggleStatus = onToggleStatus,
         delete = { pendingDelete = it },
     )
 
@@ -151,7 +143,6 @@ fun MainScreen(
             MainTopBar(
                 onSettings = navigation.openSettings,
                 onNewRoutine = navigation.newRoutine,
-                onLogWorkout = navigation.logWorkout,
                 onAbout = { showAbout = true },
                 onSignOut = { confirmSignOut = true },
                 onNotifications = {
@@ -277,7 +268,6 @@ fun MainScreen(
 private fun MainTopBar(
     onSettings: () -> Unit,
     onNewRoutine: () -> Unit,
-    onLogWorkout: () -> Unit,
     onAbout: () -> Unit,
     onSignOut: () -> Unit,
     onNotifications: () -> Unit,
@@ -295,7 +285,6 @@ private fun MainTopBar(
             IconSquareButton(Icons.Rounded.Menu, stringResource(R.string.cd_open_menu), { menuOpen = true })
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 MenuItem(Icons.Rounded.Add, stringResource(R.string.menu_new_routine)) { menuOpen = false; onNewRoutine() }
-                MenuItem(Icons.Rounded.EditCalendar, stringResource(R.string.menu_log_workout)) { menuOpen = false; onLogWorkout() }
                 MenuItem(Icons.Rounded.Settings, stringResource(R.string.settings_title)) { menuOpen = false; onSettings() }
                 MenuItem(Icons.Rounded.Info, stringResource(R.string.profile_about)) { menuOpen = false; onAbout() }
                 HorizontalDivider(color = colors.border)

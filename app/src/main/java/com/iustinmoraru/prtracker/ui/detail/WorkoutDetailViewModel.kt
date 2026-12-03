@@ -8,13 +8,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
-import com.iustinmoraru.prtracker.data.workout.Exercise
-import com.iustinmoraru.prtracker.data.workout.SaveResult
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
-import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
-import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,13 +18,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** One-off messages shown as a snackbar. */
-sealed interface DetailMessage {
-    data class StatusChanged(val completed: Boolean, val result: SaveResult) : DetailMessage
-    data class NewRecords(val exercises: List<Exercise>) : DetailMessage
-    data object ActionFailed : DetailMessage
-}
 
 data class DetailUiState(
     val isLoading: Boolean = true,
@@ -38,13 +27,13 @@ data class DetailUiState(
     val loadFailed: Boolean = false,
     val isBusy: Boolean = false,
     val deleted: Boolean = false,
-    val message: DetailMessage? = null,
+    /** True when the last action failed; shown once as a snackbar. */
+    val actionFailed: Boolean = false,
 )
 
-/** Shows one workout and lets the user complete, edit or delete it. */
+/** Shows one workout from the history; it can be edited, turned into a routine or deleted. */
 class WorkoutDetailViewModel(
     private val repository: WorkoutRepository,
-    private val notifier: RecordNotifier,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -53,15 +42,10 @@ class WorkoutDetailViewModel(
     private val _uiState = MutableStateFlow(DetailUiState())
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
-    /** Latest list of all workouts, needed to detect new records when completing. */
-    private var allWorkouts: List<Workout> = emptyList()
-
     init {
         viewModelScope.launch {
-            combine(repository.observeWorkout(workoutId), repository.observeWorkouts()) { workout, all ->
-                allWorkouts = all
-                workout to all
-            }
+            // Live: edits made in the editor show up here immediately.
+            combine(repository.observeWorkout(workoutId), repository.observeWorkouts()) { workout, all -> workout to all }
                 .catch { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
                 .collect { (workout, all) ->
                     val records = WorkoutStats.personalRecords(all)
@@ -77,49 +61,22 @@ class WorkoutDetailViewModel(
         }
     }
 
-    /** Switches between planned and completed. Completing may unlock new personal records. */
-    fun toggleStatus() {
-        val workout = _uiState.value.workout ?: return
-        val completing = !workout.isCompleted
-        val newStatus = if (completing) WorkoutStatus.COMPLETED else WorkoutStatus.PLANNED
-        val newRecords = if (completing) {
-            WorkoutStats.newRecords(allWorkouts, workout.copy(status = WorkoutStatus.COMPLETED))
-        } else {
-            emptyList()
-        }
-
-        _uiState.update { it.copy(isBusy = true) }
-        viewModelScope.launch {
-            repository.setStatus(workout.id, newStatus)
-                .onSuccess { result ->
-                    notifier.notifyNewRecords(newRecords)
-                    val message = if (newRecords.isNotEmpty()) {
-                        DetailMessage.NewRecords(newRecords)
-                    } else {
-                        DetailMessage.StatusChanged(completing, result)
-                    }
-                    _uiState.update { it.copy(isBusy = false, message = message) }
-                }
-                .onFailure { _uiState.update { it.copy(isBusy = false, message = DetailMessage.ActionFailed) } }
-        }
-    }
-
     fun delete() {
         _uiState.update { it.copy(isBusy = true) }
         viewModelScope.launch {
             repository.delete(workoutId)
                 .onSuccess { _uiState.update { it.copy(isBusy = false, deleted = true) } }
-                .onFailure { _uiState.update { it.copy(isBusy = false, message = DetailMessage.ActionFailed) } }
+                .onFailure { _uiState.update { it.copy(isBusy = false, actionFailed = true) } }
         }
     }
 
-    fun onMessageShown() = _uiState.update { it.copy(message = null) }
+    fun onMessageShown() = _uiState.update { it.copy(actionFailed = false) }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
-                WorkoutDetailViewModel(app.container.workoutRepository, app.container.notifier, createSavedStateHandle())
+                WorkoutDetailViewModel(app.container.workoutRepository, createSavedStateHandle())
             }
         }
     }

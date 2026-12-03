@@ -16,9 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -50,23 +48,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.workout.Exercise
-import com.iustinmoraru.prtracker.data.workout.SaveResult
 import com.iustinmoraru.prtracker.data.workout.Workout
-import com.iustinmoraru.prtracker.ui.common.Format
 import com.iustinmoraru.prtracker.ui.common.dateLong
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.IconSquareButton
 import com.iustinmoraru.prtracker.ui.components.IconTile
 import com.iustinmoraru.prtracker.ui.components.PrCard
-import com.iustinmoraru.prtracker.ui.components.PrimaryButton
 import com.iustinmoraru.prtracker.ui.components.ScreenHeader
 import com.iustinmoraru.prtracker.ui.components.SecondaryButton
 import com.iustinmoraru.prtracker.ui.editor.exerciseSummary
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
-import com.iustinmoraru.prtracker.ui.workout.CompletedPill
 import com.iustinmoraru.prtracker.ui.workout.style
 
 @Composable
@@ -75,7 +69,6 @@ fun WorkoutDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onSaveAsRoutine: (String) -> Unit,
-    onToggleStatus: () -> Unit,
     onDelete: () -> Unit,
     onMessageShown: () -> Unit,
 ) {
@@ -86,20 +79,10 @@ fun WorkoutDetailScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val workout = state.workout
 
-    LaunchedEffect(state.message) {
-        val message = state.message ?: return@LaunchedEffect
-        val text = when (message) {
-            is DetailMessage.NewRecords ->
-                context.getString(R.string.toast_new_record, message.exercises.joinToString { it.name })
-            is DetailMessage.StatusChanged -> when {
-                message.result == SaveResult.PENDING_SYNC -> context.getString(R.string.toast_saved_offline)
-                message.completed -> context.getString(R.string.detail_marked_done)
-                else -> context.getString(R.string.detail_marked_planned)
-            }
-            DetailMessage.ActionFailed -> context.getString(R.string.detail_action_failed)
-        }
+    LaunchedEffect(state.actionFailed) {
+        if (!state.actionFailed) return@LaunchedEffect
         onMessageShown()
-        snackbarHostState.showSnackbar(text)
+        snackbarHostState.showSnackbar(context.getString(R.string.detail_action_failed))
     }
 
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -159,8 +142,7 @@ fun WorkoutDetailScreen(
                 else -> WorkoutContent(
                     workout = workout,
                     recordKeys = state.recordKeys,
-                    isBusy = state.isBusy,
-                    onToggleStatus = onToggleStatus,
+                    onEdit = { onEdit(workout.id) },
                 )
             }
         }
@@ -191,8 +173,7 @@ fun WorkoutDetailScreen(
 private fun WorkoutContent(
     workout: Workout,
     recordKeys: Set<String>,
-    isBusy: Boolean,
-    onToggleStatus: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val colors = PrTheme.colors
 
@@ -205,19 +186,17 @@ private fun WorkoutContent(
             .background(Lime)
             .padding(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(stringResource(R.string.detail_volume), color = OnLime.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
-            if (workout.isCompleted) CompletedPill() else Eyebrow(stringResource(R.string.status_planned), color = OnLime.copy(alpha = 0.6f))
-        }
+        Eyebrow(stringResource(R.string.session_duration), color = OnLime.copy(alpha = 0.6f))
         Text(
-            text = stringResource(R.string.weight_kg, Format.volume(workout.totalVolumeKg)),
+            text = stringResource(R.string.duration_minutes, workout.durationMinutes),
             style = MaterialTheme.typography.headlineLarge,
             color = OnLime,
             modifier = Modifier.padding(top = 4.dp),
         )
+        val totalSets = workout.exercises.sumOf { it.sets }
         Text(
-            text = stringResource(R.string.duration_minutes, workout.durationMinutes) + " · " +
-                pluralStringResource(R.plurals.exercise_count, workout.exercises.size, workout.exercises.size),
+            text = pluralStringResource(R.plurals.exercise_count, workout.exercises.size, workout.exercises.size) + " · " +
+                pluralStringResource(R.plurals.set_count, totalSets, totalSets),
             style = MaterialTheme.typography.labelMedium,
             color = OnLime.copy(alpha = 0.75f),
             modifier = Modifier.padding(top = 6.dp),
@@ -243,22 +222,12 @@ private fun WorkoutContent(
     }
 
     Spacer(Modifier.height(24.dp))
-    if (workout.isCompleted) {
-        SecondaryButton(
-            text = stringResource(R.string.detail_mark_planned),
-            onClick = onToggleStatus,
-            enabled = !isBusy,
-            leadingIcon = Icons.AutoMirrored.Rounded.Undo,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    } else {
-        PrimaryButton(
-            text = stringResource(R.string.detail_mark_done),
-            onClick = onToggleStatus,
-            loading = isBusy,
-            trailingIcon = Icons.Rounded.CheckCircle,
-        )
-    }
+    SecondaryButton(
+        text = stringResource(R.string.detail_edit),
+        onClick = onEdit,
+        leadingIcon = Icons.Rounded.Edit,
+        modifier = Modifier.fillMaxWidth(),
+    )
     Spacer(Modifier.height(80.dp))
 }
 

@@ -39,7 +39,6 @@ class WorkoutDetailActivity : ThemedActivity() {
                 onBack = ::finish,
                 onEdit = { id -> startActivity(WorkoutEditorActivity.intent(this, id)) },
                 onSaveAsRoutine = { id -> startActivity(RoutineEditorActivity.fromWorkout(this, id)) },
-                onToggleStatus = viewModel::toggleStatus,
                 onDelete = viewModel::delete,
                 onMessageShown = viewModel::onMessageShown,
             )

@@ -15,13 +15,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -66,7 +64,6 @@ import com.iustinmoraru.prtracker.ui.workout.WorkoutCard
 data class WorkoutActions(
     val open: (Workout) -> Unit,
     val edit: (Workout) -> Unit,
-    val toggleStatus: (Workout) -> Unit,
     val delete: (Workout) -> Unit,
 )
 
@@ -269,13 +266,6 @@ private fun WorkoutContextMenu(workout: Workout, expanded: Boolean, onDismiss: (
             text = { Text(stringResource(R.string.menu_view)) },
             leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
             onClick = { onDismiss(); actions.open(workout) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(if (workout.isCompleted) R.string.menu_mark_planned else R.string.menu_mark_done)) },
-            leadingIcon = {
-                Icon(if (workout.isCompleted) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.CheckCircle, contentDescription = null)
-            },
-            onClick = { onDismiss(); actions.toggleStatus(workout) },
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.action_edit)) },

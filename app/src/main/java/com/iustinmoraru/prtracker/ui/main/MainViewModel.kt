@@ -11,13 +11,10 @@ import com.iustinmoraru.prtracker.data.auth.UserProfile
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
-import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
-import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
-import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,8 +26,6 @@ import java.time.LocalDate
 
 /** Snackbar messages for the main screen. */
 sealed interface MainMessage {
-    data class StatusChanged(val completed: Boolean) : MainMessage
-    data class NewRecords(val exercises: List<Exercise>) : MainMessage
     data class Deleted(val name: String) : MainMessage
     data class RoutineDeleted(val name: String) : MainMessage
     data object ActionFailed : MainMessage
@@ -75,7 +70,6 @@ class MainViewModel(
     private val workoutRepository: WorkoutRepository,
     private val routineRepository: RoutineRepository,
     settingsRepository: SettingsRepository,
-    private val notifier: RecordNotifier,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState(user = authRepository.currentUser))
@@ -116,25 +110,6 @@ class MainViewModel(
         )
     }
 
-    /** Context-menu action: complete a planned workout or move it back to planned. */
-    fun toggleStatus(workout: Workout) {
-        val completing = !workout.isCompleted
-        val newRecords = if (completing) {
-            WorkoutStats.newRecords(_uiState.value.workouts, workout.copy(status = WorkoutStatus.COMPLETED))
-        } else {
-            emptyList()
-        }
-        viewModelScope.launch {
-            workoutRepository.setStatus(workout.id, if (completing) WorkoutStatus.COMPLETED else WorkoutStatus.PLANNED)
-                .onSuccess {
-                    notifier.notifyNewRecords(newRecords)
-                    val message = if (newRecords.isNotEmpty()) MainMessage.NewRecords(newRecords) else MainMessage.StatusChanged(completing)
-                    _uiState.update { it.copy(message = message) }
-                }
-                .onFailure { _uiState.update { it.copy(message = MainMessage.ActionFailed) } }
-        }
-    }
-
     fun delete(workout: Workout) {
         viewModelScope.launch {
             workoutRepository.delete(workout.id)
@@ -167,7 +142,6 @@ class MainViewModel(
                     workoutRepository = app.container.workoutRepository,
                     routineRepository = app.container.routineRepository,
                     settingsRepository = app.container.settingsRepository,
-                    notifier = app.container.notifier,
                 )
             }
         }

@@ -2,7 +2,6 @@ package com.iustinmoraru.prtracker.ui.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,11 +27,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -60,33 +56,34 @@ import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.PrCard
 import com.iustinmoraru.prtracker.ui.components.PrimaryButton
 import com.iustinmoraru.prtracker.ui.components.ScreenHeader
-import com.iustinmoraru.prtracker.ui.theme.Lime
-import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
-import com.iustinmoraru.prtracker.ui.workout.style
+import com.iustinmoraru.prtracker.ui.workout.ExerciseLogCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** "Antrenament nou" / "Editează antrenamentul" screen. */
+/** Callbacks of the workout editor, implemented by [WorkoutEditorViewModel]. */
+data class EditorActions(
+    val onNameChange: (String) -> Unit,
+    val onDateChange: (LocalDate) -> Unit,
+    val onDurationChange: (Int) -> Unit,
+    val onNotesChange: (String) -> Unit,
+    val onRepsChange: (exercise: Int, set: Int, text: String) -> Unit,
+    val onAddSet: (exercise: Int) -> Unit,
+    val onRemoveSet: (exercise: Int, set: Int) -> Unit,
+    val onWeightChange: (exercise: Int, delta: Double) -> Unit,
+    val onExerciseAdded: (Exercise) -> Unit,
+    val onExerciseRemoved: (exercise: Int) -> Unit,
+    val onSave: () -> Unit,
+)
+
+/** "Editează antrenamentul": fix a workout from the history, set by set. */
 @Composable
-fun WorkoutEditorScreen(
-    state: EditorUiState,
-    onBack: () -> Unit,
-    onNameChange: (String) -> Unit,
-    onDateChange: (LocalDate) -> Unit,
-    onDurationChange: (Int) -> Unit,
-    onCompletedChange: (Boolean) -> Unit,
-    onNotesChange: (String) -> Unit,
-    onExerciseSaved: (Exercise) -> Unit,
-    onExerciseRemoved: (String) -> Unit,
-    onSave: () -> Unit,
-) {
+fun WorkoutEditorScreen(state: EditorUiState, actions: EditorActions, onBack: () -> Unit) {
     val colors = PrTheme.colors
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    var editingExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Leaving with unsaved changes asks for confirmation first.
     val requestClose: () -> Unit = {
@@ -108,10 +105,10 @@ fun WorkoutEditorScreen(
     ) {
         ScreenHeader(
             eyebrow = stringResource(R.string.editor_eyebrow),
-            title = stringResource(if (state.isEditing) R.string.editor_title_edit else R.string.editor_title_new),
+            title = stringResource(R.string.editor_title_edit),
             onBack = requestClose,
             actions = {
-                TextButton(onClick = onSave, enabled = !state.isSaving && !state.isLoading) {
+                TextButton(onClick = actions.onSave, enabled = !state.isSaving && !state.isLoading) {
                     Text(stringResource(R.string.action_save), color = colors.accentText, style = MaterialTheme.typography.labelMedium)
                 }
             },
@@ -127,31 +124,19 @@ fun WorkoutEditorScreen(
             }
             else -> EditorForm(
                 state = state,
-                onNameChange = onNameChange,
+                actions = actions,
                 onPickDate = { showDatePicker = true },
-                onDurationChange = onDurationChange,
-                onCompletedChange = onCompletedChange,
-                onNotesChange = onNotesChange,
-                onAddExercise = {
-                    editingExerciseId = null
-                    sheetOpen = true
-                },
-                onEditExercise = { id ->
-                    editingExerciseId = id
-                    sheetOpen = true
-                },
-                onExerciseRemoved = onExerciseRemoved,
-                onSave = onSave,
+                onAddExercise = { sheetOpen = true },
             )
         }
     }
 
     if (sheetOpen) {
         ExerciseSheet(
-            initial = state.exercises.firstOrNull { it.id == editingExerciseId },
+            initial = null,
             onDismiss = { sheetOpen = false },
             onSave = {
-                onExerciseSaved(it)
+                actions.onExerciseAdded(it)
                 sheetOpen = false
             },
         )
@@ -162,7 +147,7 @@ fun WorkoutEditorScreen(
             initial = state.date,
             onDismiss = { showDatePicker = false },
             onConfirm = {
-                onDateChange(it)
+                actions.onDateChange(it)
                 showDatePicker = false
             },
         )
@@ -189,19 +174,13 @@ fun WorkoutEditorScreen(
     }
 }
 
-/** The editable form, shown once the workout is loaded (or immediately for a new one). */
+/** The editable form, shown once the workout is loaded. */
 @Composable
 private fun EditorForm(
     state: EditorUiState,
-    onNameChange: (String) -> Unit,
+    actions: EditorActions,
     onPickDate: () -> Unit,
-    onDurationChange: (Int) -> Unit,
-    onCompletedChange: (Boolean) -> Unit,
-    onNotesChange: (String) -> Unit,
     onAddExercise: () -> Unit,
-    onEditExercise: (String) -> Unit,
-    onExerciseRemoved: (String) -> Unit,
-    onSave: () -> Unit,
 ) {
     val colors = PrTheme.colors
     Spacer(Modifier.height(18.dp))
@@ -209,7 +188,7 @@ private fun EditorForm(
         Eyebrow(stringResource(R.string.editor_name_label))
         BigTextField(
             value = state.name,
-            onValueChange = onNameChange,
+            onValueChange = actions.onNameChange,
             placeholder = stringResource(R.string.editor_name_placeholder),
             isError = state.error == WorkoutError.NAME_REQUIRED || state.error == WorkoutError.NAME_TOO_LONG,
         )
@@ -220,27 +199,9 @@ private fun EditorForm(
                 label = stringResource(R.string.editor_duration),
                 value = stringResource(R.string.duration_minutes, state.durationMinutes),
                 icon = Icons.Rounded.Schedule,
-                onDecrement = { onDurationChange(-5) },
-                onIncrement = { onDurationChange(5) },
+                onDecrement = { actions.onDurationChange(-5) },
+                onIncrement = { actions.onDurationChange(5) },
                 modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(14.dp))
-        HorizontalDivider(color = colors.border)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.editor_completed), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                Text(stringResource(R.string.editor_completed_desc), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-            }
-            Switch(
-                checked = state.isCompleted,
-                onCheckedChange = onCompletedChange,
-                colors = SwitchDefaults.colors(checkedThumbColor = OnLime, checkedTrackColor = Lime),
             )
         }
     }
@@ -263,13 +224,15 @@ private fun EditorForm(
     }
 
     Spacer(Modifier.height(14.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        state.exercises.forEachIndexed { index, exercise ->
-            ExerciseRow(
-                index = index,
-                exercise = exercise,
-                onClick = { onEditExercise(exercise.id) },
-                onRemove = { onExerciseRemoved(exercise.id) },
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        state.exercises.forEachIndexed { index, log ->
+            ExerciseLogCard(
+                log = log,
+                onRepsChange = { set, text -> actions.onRepsChange(index, set, text) },
+                onAddSet = { actions.onAddSet(index) },
+                onRemoveSet = { set -> actions.onRemoveSet(index, set) },
+                onWeightChange = { delta -> actions.onWeightChange(index, delta) },
+                onRemoveExercise = { actions.onExerciseRemoved(index) },
             )
         }
     }
@@ -278,7 +241,7 @@ private fun EditorForm(
     AppTextField(
         label = stringResource(R.string.editor_notes),
         value = state.notes,
-        onValueChange = onNotesChange,
+        onValueChange = actions.onNotesChange,
         placeholder = stringResource(R.string.editor_notes_placeholder),
         singleLine = false,
     )
@@ -295,7 +258,7 @@ private fun EditorForm(
     Spacer(Modifier.height(20.dp))
     PrimaryButton(
         text = stringResource(if (state.isSaving) R.string.editor_saving else R.string.editor_save),
-        onClick = onSave,
+        onClick = actions.onSave,
         loading = state.isSaving,
         trailingIcon = Icons.Rounded.Check,
     )
