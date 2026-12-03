@@ -116,10 +116,10 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
-    // Height of the floating bottom bar, including the system navigation inset.
-    // Scrollable content is padded by it so nothing ends up hidden behind the bar.
+    // The bottom bar is laid out *below* the tab content (not drawn over it), so nothing
+    // scrolls underneath it. Its measured height is only used to place the snackbar above it.
     var bottomBarHeight by remember { mutableStateOf(DEFAULT_BOTTOM_BAR_HEIGHT) }
-    val contentBottomPadding = bottomBarHeight + 24.dp
+    val contentBottomPadding = 24.dp
 
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
@@ -195,6 +195,17 @@ fun MainScreen(
                     }
                 }
             }
+
+            BottomNavBar(
+                selected = tab,
+                onSelect = { tab = it },
+                onAdd = navigation.newRoutine,
+                modifier = Modifier
+                    .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } }
+                    .background(colors.background)
+                    .navigationBarsPadding()
+                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
+            )
         }
 
         SnackbarHost(
@@ -202,17 +213,6 @@ fun MainScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomBarHeight + 8.dp, start = 16.dp, end = 16.dp),
-        )
-
-        BottomNavBar(
-            selected = tab,
-            onSelect = { tab = it },
-            onAdd = navigation.newRoutine,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } }
-                .navigationBarsPadding()
-                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
         )
     }
 
@@ -321,7 +321,7 @@ private fun MenuItem(icon: ImageVector, text: String, onClick: () -> Unit) {
     )
 }
 
-/** Floating bottom navigation with the raised lime "+" button in the middle. */
+/** Bottom navigation (below the content) with the raised lime "+" button in the middle. */
 @Composable
 private fun BottomNavBar(
     selected: MainTab,
