@@ -32,6 +32,8 @@ class ActiveWorkoutActivity : ThemedActivity() {
             removeSet = viewModel::removeSet,
             changeWeight = viewModel::changeWeight,
             hintsFor = viewModel::hintsFor,
+            requestFinish = viewModel::pause,
+            resume = viewModel::resume,
             finish = viewModel::finish,
         )
         setThemedContent {

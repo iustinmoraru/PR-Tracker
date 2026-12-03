@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,10 @@ data class SessionActions(
     val removeSet: (exercise: Int, set: Int) -> Unit,
     val changeWeight: (exercise: Int, delta: Double) -> Unit,
     val hintsFor: (exercise: Int) -> List<Int>,
+    /** Stops the stopwatch and asks for confirmation. */
+    val requestFinish: () -> Unit,
+    /** "Mai continui": closes the dialog and restarts the stopwatch. */
+    val resume: () -> Unit,
     val finish: (updateRoutine: Boolean) -> Unit,
 )
 
@@ -64,7 +70,10 @@ data class SessionActions(
 fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, onQuit: () -> Unit) {
     val colors = PrTheme.colors
     var confirmQuit by rememberSaveable { mutableStateOf(false) }
-    var confirmFinish by rememberSaveable { mutableStateOf(false) }
+    // The finish dialog is open exactly while the stopwatch is paused (kept in the view model).
+    val confirmFinish = state.isPaused && !state.isFinishing
+    // While typing reps the keyboard is open: hide the finish button to leave room for the fields.
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     // Ticks every second; the stopwatch is derived from it.
     val now by produceState(initialValue = System.currentTimeMillis()) {
@@ -76,18 +85,20 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
 
     BackHandler { confirmQuit = true }
 
-    Box(
+    // Column (not an overlay): the scrollable list ends above the finish button, so nothing
+    // is ever drawn behind it. safeDrawingPadding also includes the keyboard (adjustResize).
+    Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .imePadding()
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
-                .padding(bottom = 110.dp),
+                .padding(bottom = 16.dp),
         ) {
             ScreenHeader(
                 eyebrow = stringResource(R.string.session_eyebrow),
@@ -105,7 +116,7 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
                 }
                 else -> {
                     Spacer(Modifier.height(14.dp))
-                    StopwatchCard(elapsedMillis = now - state.startedAtMillis, state = state)
+                    StopwatchCard(elapsedMillis = state.elapsedMillis(now), state = state)
                     Spacer(Modifier.height(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         state.exercises.forEachIndexed { index, log ->
@@ -123,39 +134,36 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
             }
         }
 
-        // Finish button on an opaque background at the bottom.
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(colors.background)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            state.error?.let {
-                ErrorMessage(
-                    stringResource(if (it == SessionError.NO_SETS_DONE) R.string.session_error_no_sets else R.string.editor_save_failed)
+        if (!keyboardVisible) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                state.error?.let {
+                    ErrorMessage(
+                        stringResource(if (it == SessionError.NO_SETS_DONE) R.string.session_error_no_sets else R.string.editor_save_failed)
+                    )
+                }
+                PrimaryButton(
+                    text = stringResource(R.string.session_finish),
+                    onClick = actions.requestFinish,
+                    enabled = !state.isLoading && !state.loadFailed,
+                    loading = state.isFinishing,
+                    trailingIcon = Icons.Rounded.Flag,
                 )
             }
-            PrimaryButton(
-                text = stringResource(R.string.session_finish),
-                onClick = { confirmFinish = true },
-                enabled = !state.isLoading && !state.loadFailed,
-                loading = state.isFinishing,
-                trailingIcon = Icons.Rounded.Flag,
-            )
         }
     }
 
     if (confirmFinish) {
         FinishDialog(
             state = state,
-            elapsedMillis = now - state.startedAtMillis,
-            onConfirm = { updateRoutine ->
-                confirmFinish = false
-                actions.finish(updateRoutine)
-            },
-            onDismiss = { confirmFinish = false },
+            elapsedMillis = state.elapsedMillis(now),
+            onConfirm = actions.finish,
+            onDismiss = actions.resume,
         )
     }
     if (confirmQuit) {

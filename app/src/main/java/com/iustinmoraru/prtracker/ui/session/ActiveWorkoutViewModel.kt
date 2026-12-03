@@ -35,6 +35,10 @@ data class ActiveWorkoutUiState(
     val routineName: String = "",
     /** Wall-clock start (epoch millis); the elapsed time is derived from it. */
     val startedAtMillis: Long = 0L,
+    /** Time spent paused (finish dialog open) before the current pause, excluded from the duration. */
+    val pausedTotalMillis: Long = 0L,
+    /** Set while the stopwatch is paused, i.e. while the "finish" dialog is open. */
+    val pausedAtMillis: Long? = null,
     val exercises: List<ExerciseLog> = emptyList(),
     val isFinishing: Boolean = false,
     val error: SessionError? = null,
@@ -44,6 +48,12 @@ data class ActiveWorkoutUiState(
 ) {
     val totalSets: Int get() = exercises.sumOf { it.reps.size }
     val completedSets: Int get() = exercises.sumOf { it.completedSets }
+
+    val isPaused: Boolean get() = pausedAtMillis != null
+
+    /** Active workout time at [now]; frozen while paused. */
+    fun elapsedMillis(now: Long): Long =
+        ((pausedAtMillis ?: now) - startedAtMillis - pausedTotalMillis).coerceAtLeast(0)
 }
 
 /**
@@ -70,7 +80,13 @@ class ActiveWorkoutViewModel(
 
     init {
         val startedAt = savedStateHandle.get<Long>(KEY_STARTED_AT) ?: clock().also { savedStateHandle[KEY_STARTED_AT] = it }
-        _uiState.update { it.copy(startedAtMillis = startedAt) }
+        _uiState.update {
+            it.copy(
+                startedAtMillis = startedAt,
+                pausedTotalMillis = savedStateHandle.get<Long>(KEY_PAUSED_TOTAL) ?: 0L,
+                pausedAtMillis = savedStateHandle.get<Long>(KEY_PAUSED_AT),
+            )
+        }
         load()
     }
 
@@ -111,6 +127,26 @@ class ActiveWorkoutViewModel(
         persistProgress()
     }
 
+    // ---- Pausing while the user confirms the end of the workout ----
+
+    /** "Finalizează antrenamentul" was tapped: stop the stopwatch while the dialog is open. */
+    fun pause() {
+        if (_uiState.value.isPaused) return
+        val now = clock()
+        savedStateHandle[KEY_PAUSED_AT] = now
+        _uiState.update { it.copy(pausedAtMillis = now) }
+    }
+
+    /** "Mai continui": the stopwatch runs again; the paused time is not counted. */
+    fun resume() {
+        val state = _uiState.value
+        val pausedAt = state.pausedAtMillis ?: return
+        val total = state.pausedTotalMillis + (clock() - pausedAt)
+        savedStateHandle[KEY_PAUSED_TOTAL] = total
+        savedStateHandle.remove<Long>(KEY_PAUSED_AT)
+        _uiState.update { it.copy(pausedTotalMillis = total, pausedAtMillis = null) }
+    }
+
     /**
      * Saves the session as a completed workout. Only sets with reps filled in count.
      * When [updateRoutine] is true the routine keeps today's weights and number of sets, and
@@ -123,10 +159,12 @@ class ActiveWorkoutViewModel(
         val performed = state.exercises.mapNotNull { it.toPerformed() }
         if (performed.isEmpty()) {
             _uiState.update { it.copy(error = SessionError.NO_SETS_DONE) }
+            resume()
             return
         }
 
-        val elapsedMinutes = ((clock() - state.startedAtMillis) / 60_000.0).roundToInt()
+        // The stopwatch is paused while the dialog is open, so this is the time shown to the user.
+        val elapsedMinutes = (state.elapsedMillis(clock()) / 60_000.0).roundToInt()
         val today = LocalDate.now()
         val workout = Workout(
             name = currentRoutine.name,
@@ -156,11 +194,13 @@ class ActiveWorkoutViewModel(
                     }
                     // Not critical for the session itself: a failure here keeps the old targets.
                     routineRepository.recordPerformed(routineId, today, newTargets)
-                    savedStateHandle.remove<Long>(KEY_STARTED_AT)
-                    savedStateHandle.remove<ArrayList<String>>(KEY_PROGRESS)
+                    listOf(KEY_STARTED_AT, KEY_PAUSED_AT, KEY_PAUSED_TOTAL, KEY_PROGRESS).forEach { savedStateHandle.remove<Any>(it) }
                     _uiState.update { it.copy(isFinishing = false, savedWorkoutId = id, newRecords = records) }
                 }
-                .onFailure { _uiState.update { it.copy(isFinishing = false, error = SessionError.SAVE_FAILED) } }
+                .onFailure {
+                    _uiState.update { it.copy(isFinishing = false, error = SessionError.SAVE_FAILED) }
+                    resume()
+                }
         }
     }
 
@@ -182,6 +222,8 @@ class ActiveWorkoutViewModel(
 
     companion object {
         private const val KEY_STARTED_AT = "started_at"
+        private const val KEY_PAUSED_AT = "paused_at"
+        private const val KEY_PAUSED_TOTAL = "paused_total"
         private const val KEY_PROGRESS = "progress"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
