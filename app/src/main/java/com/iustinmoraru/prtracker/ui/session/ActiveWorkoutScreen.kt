@@ -55,6 +55,8 @@ import kotlinx.coroutines.delay
 /** Callbacks of the live session screen, implemented by [ActiveWorkoutViewModel]. */
 data class SessionActions(
     val onRepsChange: (exercise: Int, set: Int, text: String) -> Unit,
+    val onMinutesChange: (exercise: Int, text: String) -> Unit,
+    val onDistanceChange: (exercise: Int, text: String) -> Unit,
     val addSet: (exercise: Int) -> Unit,
     val removeSet: (exercise: Int, set: Int) -> Unit,
     val changeWeight: (exercise: Int, delta: Double) -> Unit,
@@ -127,6 +129,8 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
                                 onAddSet = { actions.addSet(index) },
                                 onRemoveSet = { set -> actions.removeSet(index, set) },
                                 onWeightChange = { delta -> actions.changeWeight(index, delta) },
+                                onMinutesChange = { text -> actions.onMinutesChange(index, text) },
+                                onDistanceChange = { text -> actions.onDistanceChange(index, text) },
                             )
                         }
                     }

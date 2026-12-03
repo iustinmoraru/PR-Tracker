@@ -4,8 +4,21 @@ import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 
-/** Exercise families; each one has its own colour and icon in the UI. */
-enum class ExerciseCategory { STRENGTH, MOBILITY, GRIP, CARDIO }
+/**
+ * Exercise families; each one has its own colour and icon in the UI.
+ * [MOBILITY] is no longer offered for new exercises but is kept so older data still loads.
+ */
+enum class ExerciseCategory {
+    STRENGTH,
+    MOBILITY,
+    GRIP,
+    CARDIO;
+
+    companion object {
+        /** Categories the user can pick when adding an exercise. */
+        val selectable = listOf(STRENGTH, GRIP, CARDIO)
+    }
+}
 
 enum class WorkoutStatus { PLANNED, COMPLETED }
 
@@ -16,6 +29,9 @@ enum class WorkoutStatus { PLANNED, COMPLETED }
  * their count and [reps] the best set (used for personal records). In a routine only [sets]
  * and [weightKg] are targets; [repsPerSet] keeps the reps from the last session as a hint.
  * Workouts saved before per-set reps existed have an empty [repsPerSet] and use [sets] × [reps].
+ *
+ * Cardio exercises (running, cycling...) have no sets or weight: they record
+ * [durationMinutes] and, optionally, [distanceKm].
  */
 data class Exercise(
     val id: String = UUID.randomUUID().toString(),
@@ -25,7 +41,12 @@ data class Exercise(
     val reps: Int,
     val weightKg: Double,
     val repsPerSet: List<Int> = emptyList(),
+    val durationMinutes: Int = 0,
+    val distanceKm: Double = 0.0,
 ) {
+    val isCardio: Boolean
+        get() = category == ExerciseCategory.CARDIO
+
     /** Key used to group the same exercise across workouts ("Bench Press" == "bench press"). */
     val key: String
         get() = name.trim().lowercase(Locale.ROOT)
@@ -36,6 +57,10 @@ data class Exercise(
             val done = reps.filter { it > 0 }
             return base.copy(sets = done.size, reps = done.maxOrNull() ?: 0, weightKg = weightKg, repsPerSet = done)
         }
+
+        /** Builds a performed cardio exercise (one "set" holding the duration and distance). */
+        fun performedCardio(base: Exercise, minutes: Int, distanceKm: Double): Exercise =
+            base.copy(sets = 1, reps = 0, weightKg = 0.0, repsPerSet = emptyList(), durationMinutes = minutes, distanceKm = distanceKm)
     }
 }
 

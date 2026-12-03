@@ -54,7 +54,14 @@ class AppNotifier(
     override fun notifyNewRecords(exercises: List<Exercise>) {
         if (exercises.isEmpty()) return
         val lines = exercises.joinToString("\n") { exercise ->
-            context.getString(R.string.notification_record_line, exercise.name, Format.weight(exercise.weightKg), exercise.reps)
+            when {
+                exercise.isCardio && exercise.distanceKm > 0 ->
+                    context.getString(R.string.notification_record_line_cardio, exercise.name, Format.weight(exercise.distanceKm) + " km")
+                exercise.isCardio ->
+                    context.getString(R.string.notification_record_line_cardio, exercise.name, "${exercise.durationMinutes} min")
+                else ->
+                    context.getString(R.string.notification_record_line, exercise.name, Format.weight(exercise.weightKg), exercise.reps)
+            }
         }
         post(
             id = NOTIFICATION_RECORD,

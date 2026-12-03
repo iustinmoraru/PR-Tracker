@@ -32,6 +32,8 @@ internal fun Exercise.toFirestoreMap(): Map<String, Any> = mapOf(
     "reps" to reps,
     "weightKg" to weightKg,
     "repsPerSet" to repsPerSet,
+    "durationMinutes" to durationMinutes,
+    "distanceKm" to distanceKm,
 )
 
 /** Parses the `exercises` array of a document, skipping malformed entries. */
@@ -47,6 +49,8 @@ internal fun exercisesFromFirestore(raw: Any?): List<Exercise> =
             reps = (map["reps"] as? Number)?.toInt() ?: 1,
             weightKg = (map["weightKg"] as? Number)?.toDouble() ?: 0.0,
             repsPerSet = (map["repsPerSet"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
+            durationMinutes = (map["durationMinutes"] as? Number)?.toInt() ?: 0,
+            distanceKm = (map["distanceKm"] as? Number)?.toDouble() ?: 0.0,
         )
     }
 

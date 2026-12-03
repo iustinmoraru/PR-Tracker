@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.domain.validation.WorkoutError
 import com.iustinmoraru.prtracker.ui.common.dateShort
@@ -69,17 +70,25 @@ data class EditorActions(
     val onDurationChange: (Int) -> Unit,
     val onNotesChange: (String) -> Unit,
     val onRepsChange: (exercise: Int, set: Int, text: String) -> Unit,
+    val onMinutesChange: (exercise: Int, text: String) -> Unit,
+    val onDistanceChange: (exercise: Int, text: String) -> Unit,
     val onAddSet: (exercise: Int) -> Unit,
     val onRemoveSet: (exercise: Int, set: Int) -> Unit,
     val onWeightChange: (exercise: Int, delta: Double) -> Unit,
     val onExerciseAdded: (Exercise) -> Unit,
     val onExerciseRemoved: (exercise: Int) -> Unit,
+    val onDeleteCustomExercise: (LibraryExercise) -> Unit,
     val onSave: () -> Unit,
 )
 
 /** "Editează antrenamentul": fix a workout from the history, set by set. */
 @Composable
-fun WorkoutEditorScreen(state: EditorUiState, actions: EditorActions, onBack: () -> Unit) {
+fun WorkoutEditorScreen(
+    state: EditorUiState,
+    library: List<LibraryExercise>,
+    actions: EditorActions,
+    onBack: () -> Unit,
+) {
     val colors = PrTheme.colors
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +143,8 @@ fun WorkoutEditorScreen(state: EditorUiState, actions: EditorActions, onBack: ()
     if (sheetOpen) {
         ExerciseSheet(
             initial = null,
+            library = library,
+            onDeleteCustom = actions.onDeleteCustomExercise,
             onDismiss = { sheetOpen = false },
             onSave = {
                 actions.onExerciseAdded(it)
@@ -232,6 +243,8 @@ private fun EditorForm(
                 onAddSet = { actions.onAddSet(index) },
                 onRemoveSet = { set -> actions.onRemoveSet(index, set) },
                 onWeightChange = { delta -> actions.onWeightChange(index, delta) },
+                onMinutesChange = { text -> actions.onMinutesChange(index, text) },
+                onDistanceChange = { text -> actions.onDistanceChange(index, text) },
                 onRemoveExercise = { actions.onExerciseRemoved(index) },
             )
         }

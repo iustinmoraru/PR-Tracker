@@ -21,6 +21,7 @@ class RoutineEditorActivity : ThemedActivity() {
         super.onCreate(savedInstanceState)
         setThemedContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val library by viewModel.library.collectAsStateWithLifecycle()
 
             LaunchedEffect(state.saved) {
                 val result = state.saved ?: return@LaunchedEffect
@@ -31,6 +32,8 @@ class RoutineEditorActivity : ThemedActivity() {
 
             RoutineEditorScreen(
                 state = state,
+                library = library,
+                onDeleteCustomExercise = viewModel::onDeleteCustomExercise,
                 onBack = ::finish,
                 onNameChange = viewModel::onNameChange,
                 onExerciseSaved = viewModel::onExerciseSaved,

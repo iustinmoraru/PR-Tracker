@@ -15,6 +15,10 @@ data class PersonalRecord(
     val reps: Int,
     val date: LocalDate,
     val workoutId: String,
+    /** Cardio records are measured by distance, then duration. */
+    val isCardio: Boolean = false,
+    val distanceKm: Double = 0.0,
+    val durationMinutes: Int = 0,
 )
 
 /** One appearance of an exercise in a completed workout (for the history screen). */
@@ -31,9 +35,18 @@ data class ExerciseEntry(
  */
 object WorkoutStats {
 
-    /** True if [a] is a better performance than [b]: heavier, or same weight with more reps. */
-    private fun isBetter(a: Exercise, b: PersonalRecord): Boolean =
+    /**
+     * True if [a] is a better performance than [b]: heavier, or same weight with more reps.
+     * For cardio: longer distance, or same distance in more minutes.
+     */
+    private fun isBetter(a: Exercise, b: PersonalRecord): Boolean = if (a.isCardio) {
+        a.distanceKm > b.distanceKm || (a.distanceKm == b.distanceKm && a.durationMinutes > b.durationMinutes)
+    } else {
         a.weightKg > b.weightKg || (a.weightKg == b.weightKg && a.reps > b.reps)
+    }
+
+    private val bestFirst: Comparator<Exercise> =
+        compareBy<Exercise>({ if (it.isCardio) it.distanceKm else it.weightKg }, { if (it.isCardio) it.durationMinutes else it.reps })
 
     /** Personal record per exercise, sorted by exercise name. */
     fun personalRecords(workouts: List<Workout>): List<PersonalRecord> {
@@ -49,6 +62,9 @@ object WorkoutStats {
                         reps = exercise.reps,
                         date = workout.date,
                         workoutId = workout.id,
+                        isCardio = exercise.isCardio,
+                        distanceKm = exercise.distanceKm,
+                        durationMinutes = exercise.durationMinutes,
                     )
                 }
             }
@@ -65,7 +81,7 @@ object WorkoutStats {
         return candidate.exercises
             .groupBy { it.key }
             .mapNotNull { (key, sameExercise) ->
-                val best = sameExercise.maxWith(compareBy<Exercise> { it.weightKg }.thenBy { it.reps })
+                val best = sameExercise.maxWith(bestFirst)
                 val record = previous[key] ?: return@mapNotNull null
                 best.takeIf { isBetter(it, record) }
             }

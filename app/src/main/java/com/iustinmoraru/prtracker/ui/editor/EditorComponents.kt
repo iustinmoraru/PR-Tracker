@@ -141,6 +141,7 @@ internal fun ExerciseRow(
  */
 @Composable
 fun exerciseSummary(exercise: Exercise): String {
+    if (exercise.isCardio) return cardioSummary(exercise)
     val base = if (exercise.repsPerSet.isNotEmpty()) {
         stringResource(R.string.exercise_reps_per_set, exercise.repsPerSet.joinToString(" · "))
     } else {
@@ -152,7 +153,18 @@ fun exerciseSummary(exercise: Exercise): String {
 /** A routine target: "4 serii · 60 kg" (the reps are typed during the workout). */
 @Composable
 fun targetSummary(exercise: Exercise): String =
-    pluralStringResource(R.plurals.set_count, exercise.sets, exercise.sets) + weightSuffix(exercise.weightKg)
+    if (exercise.isCardio) {
+        stringResource(R.string.target_cardio)
+    } else {
+        pluralStringResource(R.plurals.set_count, exercise.sets, exercise.sets) + weightSuffix(exercise.weightKg)
+    }
+
+/** "30 min · 5,2 km" (either part may be missing). */
+@Composable
+fun cardioSummary(exercise: Exercise): String = listOfNotNull(
+    exercise.durationMinutes.takeIf { it > 0 }?.let { stringResource(R.string.duration_minutes, it) },
+    exercise.distanceKm.takeIf { it > 0 }?.let { stringResource(R.string.distance_km, Format.weight(it)) },
+).joinToString(" · ")
 
 @Composable
 private fun weightSuffix(weightKg: Double): String =

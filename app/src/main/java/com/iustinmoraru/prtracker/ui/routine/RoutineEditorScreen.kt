@@ -40,6 +40,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.domain.validation.WorkoutError
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
@@ -58,6 +59,8 @@ import com.iustinmoraru.prtracker.ui.theme.PrTheme
 @Composable
 fun RoutineEditorScreen(
     state: RoutineEditorUiState,
+    library: List<LibraryExercise>,
+    onDeleteCustomExercise: (LibraryExercise) -> Unit,
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
     onExerciseSaved: (Exercise) -> Unit,
@@ -203,6 +206,8 @@ fun RoutineEditorScreen(
     if (sheetOpen) {
         ExerciseSheet(
             initial = state.exercises.firstOrNull { it.id == editingExerciseId },
+            library = library,
+            onDeleteCustom = onDeleteCustomExercise,
             onDismiss = { sheetOpen = false },
             onSave = {
                 onExerciseSaved(it)

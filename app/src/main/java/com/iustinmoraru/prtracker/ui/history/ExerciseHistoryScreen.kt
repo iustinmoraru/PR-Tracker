@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
-import com.iustinmoraru.prtracker.ui.common.Format
 import com.iustinmoraru.prtracker.ui.common.dateLong
 import com.iustinmoraru.prtracker.ui.common.dateShort
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
@@ -42,6 +41,7 @@ import com.iustinmoraru.prtracker.ui.editor.exerciseSummary
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
+import com.iustinmoraru.prtracker.ui.workout.recordLabel
 
 @Composable
 fun ExerciseHistoryScreen(state: HistoryUiState, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) {
@@ -77,11 +77,7 @@ fun ExerciseHistoryScreen(state: HistoryUiState, onBack: () -> Unit, onOpenWorko
                         Column(Modifier.weight(1f)) {
                             Eyebrow(stringResource(R.string.history_record), color = OnLime.copy(alpha = 0.55f))
                             Text(
-                                text = if (record.weightKg > 0) {
-                                    stringResource(R.string.record_weight_reps, Format.weight(record.weightKg), record.reps)
-                                } else {
-                                    stringResource(R.string.record_reps_only, record.reps)
-                                },
+                                text = recordLabel(record),
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = OnLime,
                             )
@@ -97,7 +93,15 @@ fun ExerciseHistoryScreen(state: HistoryUiState, onBack: () -> Unit, onOpenWorko
                         Eyebrow(stringResource(R.string.history_chart_eyebrow))
                         Text(stringResource(R.string.history_chart_title), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Spacer(Modifier.height(14.dp))
-                        val values = state.entries.map { it.exercise.weightKg.toFloat() }
+                        // Weight for strength exercises; distance (or minutes) for cardio.
+                        val values = state.entries.map { entry ->
+                            val exercise = entry.exercise
+                            when {
+                                !exercise.isCardio -> exercise.weightKg.toFloat()
+                                exercise.distanceKm > 0 -> exercise.distanceKm.toFloat()
+                                else -> exercise.durationMinutes.toFloat()
+                            }
+                        }
                         LineChart(
                             values = values,
                             contentDescription = stringResource(R.string.cd_history_chart, state.exerciseName),

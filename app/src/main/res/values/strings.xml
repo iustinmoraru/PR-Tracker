@@ -21,6 +21,8 @@
     <!-- Workouts (shared) -->
     <string name="duration_minutes">%1$d min</string>
     <string name="weight_kg">%1$s kg</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="target_cardio">Cardio · durată și distanță</string>
     <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
     <string name="exercise_reps_per_set">%1$s rep.</string>
     <string name="status_done">Făcut</string>
@@ -53,7 +55,12 @@
     <string name="sheet_eyebrow">Bibliotecă</string>
     <string name="sheet_title_add">Adaugă exercițiu</string>
     <string name="sheet_title_edit">Editează exercițiul</string>
-    <string name="sheet_custom_name">Nume personalizat (opțional)</string>
+    <string name="sheet_custom_name">Exercițiu nou la %1$s (opțional)</string>
+    <string name="sheet_custom_placeholder">ex. Bench press înclinat</string>
+    <string name="sheet_custom_badge">Personalizat</string>
+    <string name="sheet_cardio_hint">La cardio nu ai serii sau greutate: în timpul antrenamentului notezi durata și distanța.</string>
+    <string name="sheet_delete_custom_title">Scoți exercițiul din listă?</string>
+    <string name="sheet_delete_custom_message">„%1$s” nu va mai apărea la adăugarea exercițiilor. Antrenamentele care îl conțin nu se schimbă.</string>
     <string name="sheet_sets">Serii</string>
     <string name="sheet_reps_hint">Repetările le scrii pentru fiecare serie, în timpul antrenamentului.</string>
     <string name="sheet_weight">Greutate</string>
@@ -159,6 +166,7 @@
     <string name="channel_timer_desc">Te anunță la finalul timer-ului.</string>
     <string name="notification_record_title">🏆 Record personal nou!</string>
     <string name="notification_record_line">%1$s: %2$s kg × %3$d</string>
+    <string name="notification_record_line_cardio">%1$s: %2$s</string>
     <string name="notification_timer_title">Deadhang finalizat</string>
     <string name="notification_timer_text">Ai ținut %1$d secunde. Priză excelentă!</string>
 
@@ -199,6 +207,14 @@
     <string name="log_set_label">Seria %1$d</string>
     <string name="log_reps_suffix">rep.</string>
     <string name="log_add_set">Adaugă serie</string>
+    <string name="log_collapse">Restrânge seriile</string>
+    <string name="log_expand">Arată seriile</string>
+    <string name="log_cardio_done">Completat</string>
+    <string name="log_cardio_pending">Notează durata și distanța</string>
+    <string name="log_duration">Durată</string>
+    <string name="log_distance">Distanță</string>
+    <string name="log_minutes_suffix">min</string>
+    <string name="log_km_suffix">km</string>
     <string name="log_remove_set">Elimină seria %1$d</string>
 
     <!-- Workout details -->

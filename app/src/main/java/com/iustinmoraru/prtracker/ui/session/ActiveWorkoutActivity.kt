@@ -28,6 +28,8 @@ class ActiveWorkoutActivity : ThemedActivity() {
         }
         val actions = SessionActions(
             onRepsChange = viewModel::onRepsChange,
+            onMinutesChange = viewModel::onMinutesChange,
+            onDistanceChange = viewModel::onDistanceChange,
             addSet = viewModel::addSet,
             removeSet = viewModel::removeSet,
             changeWeight = viewModel::changeWeight,

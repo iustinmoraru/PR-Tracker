@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
-import com.iustinmoraru.prtracker.ui.common.Format
 import com.iustinmoraru.prtracker.ui.common.dateShort
 import com.iustinmoraru.prtracker.ui.components.BarChart
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
@@ -42,6 +41,7 @@ import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.OnViolet
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import com.iustinmoraru.prtracker.ui.theme.Violet
+import com.iustinmoraru.prtracker.ui.workout.recordLabel
 
 /** "Progres" tab: completed workouts, key numbers, the last 7 days and the personal records list. */
 @Composable
@@ -154,11 +154,7 @@ private fun RecordRow(record: PersonalRecord, onClick: () -> Unit) {
                 Text(dateShort(record.date) + " ${record.date.year}", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
             }
             Text(
-                text = if (record.weightKg > 0) {
-                    stringResource(R.string.record_weight_reps, Format.weight(record.weightKg), record.reps)
-                } else {
-                    stringResource(R.string.record_reps_only, record.reps)
-                },
+                text = recordLabel(record),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.accentText,
             )

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
+import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SaveResult
 import com.iustinmoraru.prtracker.data.workout.Workout
@@ -19,9 +21,11 @@ import com.iustinmoraru.prtracker.domain.validation.WorkoutValidator
 import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -51,8 +55,14 @@ data class EditorUiState(
 class WorkoutEditorViewModel(
     private val repository: WorkoutRepository,
     private val notifier: RecordNotifier,
+    private val libraryRepository: ExerciseLibraryRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Exercises offered in the "Adaugă exercițiu" sheet (built-in + the user's own). */
+    val library: StateFlow<List<LibraryExercise>> = libraryRepository.observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), libraryRepository.builtIn)
+
 
     private val workoutId: String = checkNotNull(savedStateHandle[WorkoutEditorActivity.EXTRA_WORKOUT_ID])
 
@@ -101,13 +111,24 @@ class WorkoutEditorViewModel(
 
     fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) = editExercise(exerciseIndex) { it.withReps(setIndex, text) }
 
+    fun onMinutesChange(exerciseIndex: Int, text: String) = editExercise(exerciseIndex) { it.withMinutes(text) }
+
+    fun onDistanceChange(exerciseIndex: Int, text: String) = editExercise(exerciseIndex) { it.withDistance(text) }
+
     fun onAddSet(exerciseIndex: Int) = editExercise(exerciseIndex) { it.withAddedSet() }
 
     fun onRemoveSet(exerciseIndex: Int, setIndex: Int) = editExercise(exerciseIndex) { it.withoutSet(setIndex) }
 
     fun onWeightChange(exerciseIndex: Int, delta: Double) = editExercise(exerciseIndex) { it.withWeightChange(delta) }
 
-    fun onExerciseAdded(exercise: Exercise) = edit { it.copy(exercises = it.exercises + ExerciseLog.empty(exercise)) }
+    fun onExerciseAdded(exercise: Exercise) {
+        edit { it.copy(exercises = it.exercises + ExerciseLog.empty(exercise)) }
+        viewModelScope.launch { libraryRepository.addIfMissing(exercise.name, exercise.category, library.value) }
+    }
+
+    fun onDeleteCustomExercise(item: LibraryExercise) {
+        viewModelScope.launch { libraryRepository.delete(item) }
+    }
 
     fun onExerciseRemoved(index: Int) = edit { state ->
         state.copy(exercises = state.exercises.filterIndexed { i, _ -> i != index })
@@ -149,7 +170,12 @@ class WorkoutEditorViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
-                WorkoutEditorViewModel(app.container.workoutRepository, app.container.notifier, createSavedStateHandle())
+                WorkoutEditorViewModel(
+                    app.container.workoutRepository,
+                    app.container.notifier,
+                    app.container.exerciseLibrary,
+                    createSavedStateHandle(),
+                )
             }
         }
     }

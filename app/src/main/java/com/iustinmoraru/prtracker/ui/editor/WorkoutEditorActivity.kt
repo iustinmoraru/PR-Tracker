@@ -29,21 +29,25 @@ class WorkoutEditorActivity : ThemedActivity() {
             onDurationChange = viewModel::onDurationChange,
             onNotesChange = viewModel::onNotesChange,
             onRepsChange = viewModel::onRepsChange,
+            onMinutesChange = viewModel::onMinutesChange,
+            onDistanceChange = viewModel::onDistanceChange,
             onAddSet = viewModel::onAddSet,
             onRemoveSet = viewModel::onRemoveSet,
             onWeightChange = viewModel::onWeightChange,
             onExerciseAdded = viewModel::onExerciseAdded,
             onExerciseRemoved = viewModel::onExerciseRemoved,
+            onDeleteCustomExercise = viewModel::onDeleteCustomExercise,
             onSave = viewModel::save,
         )
         setThemedContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val library by viewModel.library.collectAsStateWithLifecycle()
 
             LaunchedEffect(state.saved) {
                 state.saved?.let { onSaved(it) }
             }
 
-            WorkoutEditorScreen(state = state, actions = actions, onBack = ::finish)
+            WorkoutEditorScreen(state = state, library = library, actions = actions, onBack = ::finish)
         }
     }
 

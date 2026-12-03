@@ -46,7 +46,7 @@ data class ActiveWorkoutUiState(
     val savedWorkoutId: String? = null,
     val newRecords: List<Exercise> = emptyList(),
 ) {
-    val totalSets: Int get() = exercises.sumOf { it.reps.size }
+    val totalSets: Int get() = exercises.sumOf { it.totalSets }
     val completedSets: Int get() = exercises.sumOf { it.completedSets }
 
     val isPaused: Boolean get() = pausedAtMillis != null
@@ -109,6 +109,10 @@ class ActiveWorkoutViewModel(
 
     fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) =
         updateExercise(exerciseIndex) { it.withReps(setIndex, text) }
+
+    fun onMinutesChange(exerciseIndex: Int, text: String) = updateExercise(exerciseIndex) { it.withMinutes(text) }
+
+    fun onDistanceChange(exerciseIndex: Int, text: String) = updateExercise(exerciseIndex) { it.withDistance(text) }
 
     fun addSet(exerciseIndex: Int) = updateExercise(exerciseIndex) { it.withAddedSet() }
 
@@ -183,11 +187,19 @@ class ActiveWorkoutViewModel(
                     notifier.notifyNewRecords(records)
                     val newTargets = if (updateRoutine) {
                         state.exercises.map { log ->
-                            log.exercise.copy(
-                                sets = log.reps.size,
-                                weightKg = log.weightKg,
-                                repsPerSet = log.repsValues.filter { it > 0 }.ifEmpty { log.exercise.repsPerSet },
-                            )
+                            if (log.isCardio) {
+                                // Last time's duration and distance become next time's hints.
+                                log.exercise.copy(
+                                    durationMinutes = log.minutesValue.takeIf { it > 0 } ?: log.exercise.durationMinutes,
+                                    distanceKm = log.distanceValue.takeIf { it > 0 } ?: log.exercise.distanceKm,
+                                )
+                            } else {
+                                log.exercise.copy(
+                                    sets = log.reps.size,
+                                    weightKg = log.weightKg,
+                                    repsPerSet = log.repsValues.filter { it > 0 }.ifEmpty { log.exercise.repsPerSet },
+                                )
+                            }
                         }
                     } else {
                         null
@@ -210,11 +222,18 @@ class ActiveWorkoutViewModel(
         savedStateHandle[KEY_PROGRESS] = ArrayList(_uiState.value.exercises.map(::encode))
     }
 
-    /** "weight|10,8,,6" — empty entries are sets not filled in yet. */
-    private fun encode(log: ExerciseLog): String = "${log.weightKg}|" + log.reps.joinToString(",")
+    /**
+     * "weight|10,8,,6" (empty entries are sets not filled in yet) or, for cardio,
+     * "C|minutes|distance".
+     */
+    private fun encode(log: ExerciseLog): String =
+        if (log.isCardio) "C|${log.minutes}|${log.distance}" else "${log.weightKg}|" + log.reps.joinToString(",")
 
     private fun decode(exercise: Exercise, value: String): ExerciseLog? {
         val parts = value.split("|")
+        if (parts.firstOrNull() == "C" && parts.size == 3) {
+            return ExerciseLog.empty(exercise).copy(minutes = parts[1], distance = parts[2])
+        }
         if (parts.size != 2) return null
         val weight = parts[0].toDoubleOrNull() ?: return null
         return ExerciseLog(exercise, weight, parts[1].split(","))

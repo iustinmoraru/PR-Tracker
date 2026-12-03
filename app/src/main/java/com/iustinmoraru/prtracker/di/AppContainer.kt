@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
+import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
 import com.iustinmoraru.prtracker.data.routine.FirestoreRoutineRepository
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
@@ -42,5 +43,9 @@ class AppContainer(context: Context) {
 
     val routineRepository: RoutineRepository by lazy {
         FirestoreRoutineRepository(FirebaseFirestore.getInstance(), authRepository)
+    }
+
+    val exerciseLibrary: ExerciseLibraryRepository by lazy {
+        ExerciseLibraryRepository(FirebaseFirestore.getInstance(), authRepository)
     }
 }

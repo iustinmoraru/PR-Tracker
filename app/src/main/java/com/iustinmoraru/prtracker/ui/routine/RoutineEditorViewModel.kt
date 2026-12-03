@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
+import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
@@ -17,9 +19,11 @@ import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.domain.validation.WorkoutError
 import com.iustinmoraru.prtracker.domain.validation.WorkoutValidator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -45,8 +49,14 @@ data class RoutineEditorUiState(
 class RoutineEditorViewModel(
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository,
+    private val libraryRepository: ExerciseLibraryRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Exercises offered in the "Adaugă exercițiu" sheet (built-in + the user's own). */
+    val library: StateFlow<List<LibraryExercise>> = libraryRepository.observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), libraryRepository.builtIn)
+
 
     private val routineId: String? = savedStateHandle[RoutineEditorActivity.EXTRA_ROUTINE_ID]
     private val fromWorkoutId: String? = savedStateHandle[RoutineEditorActivity.EXTRA_FROM_WORKOUT_ID]
@@ -96,11 +106,19 @@ class RoutineEditorViewModel(
 
     fun onNameChange(value: String) = edit { it.copy(name = value.take(Workout.MAX_NAME_LENGTH)) }
 
-    fun onExerciseSaved(exercise: Exercise) = edit { state ->
-        val exists = state.exercises.any { it.id == exercise.id }
-        state.copy(
-            exercises = if (exists) state.exercises.map { if (it.id == exercise.id) exercise else it } else state.exercises + exercise,
-        )
+    fun onExerciseSaved(exercise: Exercise) {
+        edit { state ->
+            val exists = state.exercises.any { it.id == exercise.id }
+            state.copy(
+                exercises = if (exists) state.exercises.map { if (it.id == exercise.id) exercise else it } else state.exercises + exercise,
+            )
+        }
+        // A new name becomes a custom exercise in its category, available next time.
+        viewModelScope.launch { libraryRepository.addIfMissing(exercise.name, exercise.category, library.value) }
+    }
+
+    fun onDeleteCustomExercise(item: LibraryExercise) {
+        viewModelScope.launch { libraryRepository.delete(item) }
     }
 
     fun onExerciseRemoved(id: String) = edit { state -> state.copy(exercises = state.exercises.filterNot { it.id == id }) }
@@ -135,7 +153,12 @@ class RoutineEditorViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
-                RoutineEditorViewModel(app.container.routineRepository, app.container.workoutRepository, createSavedStateHandle())
+                RoutineEditorViewModel(
+                    app.container.routineRepository,
+                    app.container.workoutRepository,
+                    app.container.exerciseLibrary,
+                    createSavedStateHandle(),
+                )
             }
         }
     }
