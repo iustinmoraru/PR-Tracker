@@ -10,6 +10,8 @@ import com.iustinmoraru.prtracker.data.auth.AuthRepository
 import com.iustinmoraru.prtracker.data.auth.UserProfile
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
+import com.iustinmoraru.prtracker.data.session.ActiveSession
+import com.iustinmoraru.prtracker.data.session.ActiveSessionStore
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
@@ -63,6 +65,8 @@ data class MainUiState(
     val dashboard: Dashboard = Dashboard(),
     val message: MainMessage? = null,
     val signedOut: Boolean = false,
+    /** Workout started but not finished yet (kept on the device), shown as "Continuă" on Home. */
+    val activeSession: ActiveSession? = null,
 )
 
 /** State holder for [MainActivity] and its tabs (Home, Progress, Timer, Profile). */
@@ -71,6 +75,7 @@ class MainViewModel(
     private val workoutRepository: WorkoutRepository,
     private val routineRepository: RoutineRepository,
     settingsRepository: SettingsRepository,
+    private val sessionStore: ActiveSessionStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState(user = authRepository.currentUser))
@@ -90,6 +95,14 @@ class MainViewModel(
             routineRepository.observeRoutines()
                 .catch { _uiState.update { it.copy(routinesLoading = false, loadFailed = true) } }
                 .collect { routines -> _uiState.update { it.copy(routinesLoading = false, routines = routines) } }
+        }
+        viewModelScope.launch {
+            // Only the signed-in user's own unfinished workout.
+            combine(sessionStore.session, authRepository.observeUser()) { session, user ->
+                session?.takeIf { it.userId == user?.uid }
+            }
+                .catch { emit(null) }
+                .collect { session -> _uiState.update { it.copy(activeSession = session) } }
         }
     }
 
@@ -122,7 +135,11 @@ class MainViewModel(
     fun deleteRoutine(routine: Routine) {
         viewModelScope.launch {
             routineRepository.delete(routine.id)
-                .onSuccess { _uiState.update { it.copy(message = MainMessage.RoutineDeleted(routine.name)) } }
+                .onSuccess {
+                    // An unfinished workout of this routine can no longer be resumed.
+                    if (_uiState.value.activeSession?.routineId == routine.id) sessionStore.clear()
+                    _uiState.update { it.copy(message = MainMessage.RoutineDeleted(routine.name)) }
+                }
                 .onFailure { _uiState.update { it.copy(message = MainMessage.ActionFailed) } }
         }
     }
@@ -143,6 +160,7 @@ class MainViewModel(
                     workoutRepository = app.container.workoutRepository,
                     routineRepository = app.container.routineRepository,
                     settingsRepository = app.container.settingsRepository,
+                    sessionStore = app.container.activeSessionStore,
                 )
             }
         }

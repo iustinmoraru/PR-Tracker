@@ -10,6 +10,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
+import com.iustinmoraru.prtracker.data.session.ActiveSession
+import com.iustinmoraru.prtracker.data.session.ActiveSessionStore
 import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
@@ -19,7 +21,6 @@ import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.notifications.RecordNotifier
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
-import com.iustinmoraru.prtracker.ui.workout.SetInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,8 @@ data class ActiveWorkoutUiState(
     /** Id of the saved workout once the session is finished. */
     val savedWorkoutId: String? = null,
     val newRecords: List<Exercise> = emptyList(),
+    /** The user abandoned the workout; the screen closes. */
+    val discarded: Boolean = false,
 ) {
     val totalSets: Int get() = exercises.sumOf { it.totalSets }
     val completedSets: Int get() = exercises.sumOf { it.completedSets }
@@ -62,19 +65,21 @@ data class ActiveWorkoutUiState(
 }
 
 /**
- * Runs a workout started from a routine: counts the elapsed time and records the reps the
- * user types for every set. On finish it saves a completed workout, so it shows up in the
- * history, progress and personal records.
+ * Runs a workout started from a routine: counts the elapsed time and records the weight and
+ * reps the user types for every set. On finish it saves a completed workout, so it shows up
+ * in the history, progress and personal records.
  *
- * The start time and the typed reps are kept in [SavedStateHandle], so nothing is lost on
- * rotation or when Android kills the app in the background.
+ * Every change is written to [ActiveSessionStore] on the device, so the workout survives
+ * leaving the screen, closing the app or a restart, and can be resumed from Home.
  */
 class ActiveWorkoutViewModel(
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository,
     private val sessionRepository: WorkoutSessionRepository,
+    private val sessionStore: ActiveSessionStore,
+    private val userId: String?,
     private val notifier: RecordNotifier,
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -84,30 +89,42 @@ class ActiveWorkoutViewModel(
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
     val uiState: StateFlow<ActiveWorkoutUiState> = _uiState.asStateFlow()
 
+    /** Set once the workout is saved or abandoned: nothing is written to the device after that. */
+    private var ended = false
+
     init {
-        val startedAt = savedStateHandle.get<Long>(KEY_STARTED_AT) ?: clock().also { savedStateHandle[KEY_STARTED_AT] = it }
-        _uiState.update {
-            it.copy(
-                startedAtMillis = startedAt,
-                pausedTotalMillis = savedStateHandle.get<Long>(KEY_PAUSED_TOTAL) ?: 0L,
-                pausedAtMillis = savedStateHandle.get<Long>(KEY_PAUSED_AT),
-            )
-        }
         load()
     }
 
+    /**
+     * Loads the routine and, if this routine's workout was already in progress, restores its
+     * clock and everything typed so far. Otherwise a new workout starts now (replacing any other
+     * unfinished one — the user confirmed that on the Home screen).
+     */
     private fun load() = viewModelScope.launch {
         val loaded = runCatching { routineRepository.observeRoutine(routineId).first() }.getOrNull()
         routine = loaded
-        if (loaded == null) {
+        if (loaded == null || userId == null) {
             _uiState.update { it.copy(isLoading = false, loadFailed = true) }
             return@launch
         }
-        val restored = savedStateHandle.get<ArrayList<String>>(KEY_PROGRESS)
+        val saved = runCatching { sessionStore.session.first() }.getOrNull()
+            ?.takeIf { it.routineId == routineId && it.userId == userId }
+
         val exercises = loaded.exercises.mapIndexed { index, exercise ->
-            restored?.getOrNull(index)?.let { decode(exercise, it) } ?: ExerciseLog.empty(exercise)
+            saved?.exercises?.getOrNull(index)?.let { ExerciseLog.fromDraft(exercise, it) } ?: ExerciseLog.empty(exercise)
         }
-        _uiState.update { it.copy(isLoading = false, routineName = loaded.name, exercises = exercises) }
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                routineName = loaded.name,
+                exercises = exercises,
+                startedAtMillis = saved?.startedAtMillis ?: clock(),
+                pausedTotalMillis = saved?.pausedTotalMillis ?: 0L,
+                pausedAtMillis = saved?.pausedAtMillis,
+            )
+        }
+        persist()
     }
 
     /** Sets done last time for this exercise; their reps are shown as placeholders. */
@@ -135,7 +152,7 @@ class ActiveWorkoutViewModel(
                 error = null,
             )
         }
-        persistProgress()
+        persist()
     }
 
     // ---- Pausing while the user confirms the end of the workout ----
@@ -144,8 +161,8 @@ class ActiveWorkoutViewModel(
     fun pause() {
         if (_uiState.value.isPaused) return
         val now = clock()
-        savedStateHandle[KEY_PAUSED_AT] = now
         _uiState.update { it.copy(pausedAtMillis = now) }
+        persist()
     }
 
     /** "Mai continui": the stopwatch runs again; the paused time is not counted. */
@@ -153,9 +170,8 @@ class ActiveWorkoutViewModel(
         val state = _uiState.value
         val pausedAt = state.pausedAtMillis ?: return
         val total = state.pausedTotalMillis + (clock() - pausedAt)
-        savedStateHandle[KEY_PAUSED_TOTAL] = total
-        savedStateHandle.remove<Long>(KEY_PAUSED_AT)
         _uiState.update { it.copy(pausedTotalMillis = total, pausedAtMillis = null) }
+        persist()
     }
 
     /**
@@ -200,7 +216,8 @@ class ActiveWorkoutViewModel(
                 .onSuccess { (id, _) ->
                     val records = WorkoutStats.newRecords(history, workout)
                     notifier.notifyNewRecords(records)
-                    listOf(KEY_STARTED_AT, KEY_PAUSED_AT, KEY_PAUSED_TOTAL, KEY_PROGRESS).forEach { savedStateHandle.remove<Any>(it) }
+                    ended = true
+                    sessionStore.clear()
                     _uiState.update { it.copy(isFinishing = false, savedWorkoutId = id, newRecords = records) }
                 }
                 .onFailure {
@@ -230,48 +247,36 @@ class ActiveWorkoutViewModel(
         }
     }
 
-    // ---- Persistence of the typed reps (survives process death) ----
-
-    private fun persistProgress() {
-        savedStateHandle[KEY_PROGRESS] = ArrayList(_uiState.value.exercises.map(::encode))
+    /** "Renunță la antrenament": nothing is saved and the workout in progress is forgotten. */
+    fun discard() {
+        ended = true
+        _uiState.update { it.copy(discarded = true) }
+        viewModelScope.launch { sessionStore.clear() }
     }
 
-    /**
-     * "S|60:10;62,5:8;:" (weight:reps per set, empty parts not filled in yet) or, for cardio,
-     * "C|minutes|distance".
-     */
-    private fun encode(log: ExerciseLog): String =
-        if (log.isCardio) {
-            "C|${log.minutes}|${log.distance}"
-        } else {
-            "S|" + log.sets.joinToString(";") { "${it.weight}:${it.reps}" }
-        }
+    // ---- Keeping the workout in progress on the device ----
 
-    private fun decode(exercise: Exercise, value: String): ExerciseLog? {
-        val parts = value.split("|")
-        return when {
-            parts.firstOrNull() == "C" && parts.size == 3 ->
-                ExerciseLog.empty(exercise).copy(minutes = parts[1], distance = parts[2])
-            parts.firstOrNull() == "S" && parts.size == 2 -> {
-                val sets = parts[1].split(";").mapNotNull { set ->
-                    val fields = set.split(":")
-                    if (fields.size == 2) SetInput(weight = fields[0], reps = fields[1]) else null
-                }
-                if (sets.isEmpty()) null else ExerciseLog(exercise, sets)
-            }
-            else -> null
-        }
+    private fun persist() {
+        val state = _uiState.value
+        val user = userId ?: return
+        if (ended || state.isLoading || state.loadFailed) return
+        val session = ActiveSession(
+            userId = user,
+            routineId = routineId,
+            routineName = state.routineName,
+            startedAtMillis = state.startedAtMillis,
+            pausedTotalMillis = state.pausedTotalMillis,
+            pausedAtMillis = state.pausedAtMillis,
+            exercises = state.exercises.map { it.toDraft() },
+        )
+        // DataStore applies the writes one after another, in the order they were made.
+        viewModelScope.launch { sessionStore.save(session) }
     }
 
     private fun toLocalDateTime(epochMillis: Long): LocalDateTime =
         Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDateTime()
 
     companion object {
-        private const val KEY_STARTED_AT = "started_at"
-        private const val KEY_PAUSED_AT = "paused_at"
-        private const val KEY_PAUSED_TOTAL = "paused_total"
-        private const val KEY_PROGRESS = "progress"
-
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PrTrackerApp
@@ -279,6 +284,8 @@ class ActiveWorkoutViewModel(
                     routineRepository = app.container.routineRepository,
                     workoutRepository = app.container.workoutRepository,
                     sessionRepository = app.container.workoutSessionRepository,
+                    sessionStore = app.container.activeSessionStore,
+                    userId = app.container.authRepository.currentUser?.uid,
                     notifier = app.container.notifier,
                     savedStateHandle = createSavedStateHandle(),
                 )

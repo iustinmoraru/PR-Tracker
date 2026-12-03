@@ -75,13 +75,15 @@ data class RoutineActions(
 )
 
 /**
- * "Acasă" tab: greeting, ring for the weekly goal, the user's routines (tap to start),
+ * "Acasă" tab: greeting, ring for the weekly goal, the unfinished workout (if any), the
+ * user's routines (tap to start),
  * quick metrics and the workout history.
  */
 @Composable
 fun HomeTab(
     state: MainUiState,
     onNewRoutine: () -> Unit,
+    onResumeSession: () -> Unit,
     routineActions: RoutineActions,
     workoutActions: WorkoutActions,
 ) {
@@ -119,6 +121,11 @@ fun HomeTab(
                 color = colors.textPrimary,
             )
         }
+    }
+
+    state.activeSession?.let { session ->
+        Spacer(Modifier.height(24.dp))
+        ActiveSessionBanner(session = session, onResume = onResumeSession)
     }
 
     Spacer(Modifier.height(30.dp))

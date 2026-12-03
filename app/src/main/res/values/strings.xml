@@ -111,6 +111,7 @@
     <string name="home_load_failed">Nu am putut încărca antrenamentele. Verifică conexiunea.</string>
     <string name="home_streak">serie activă</string>
     <string name="home_this_month">luna aceasta</string>
+    <string name="home_session_resume">Continuă</string>
     <string name="home_history_eyebrow">Istoric</string>
     <string name="home_history_title">Ce ai făcut până acum</string>
 
@@ -216,7 +217,13 @@
     <string name="session_update_routine">Păstrează greutățile și numărul de serii de azi pentru data viitoare</string>
     <string name="session_keep_going">Mai continui</string>
     <string name="session_quit_title">Renunți la antrenament?</string>
-    <string name="session_quit_message">Seturile bifate nu vor fi salvate.</string>
+    <string name="session_quit_message">Nimic din acest antrenament nu va fi salvat.</string>
+    <string name="main_session_conflict_title">Ai un antrenament în desfășurare</string>
+    <string name="main_session_conflict_message">„%1$s” nu este finalizat. Dacă începi „%2$s”, ce ai notat la „%1$s” se pierde.</string>
+    <string name="main_session_conflict_resume">Continuă-l</string>
+    <string name="main_session_conflict_replace">Renunță și începe</string>
+    <string name="session_discard">Renunță la antrenament</string>
+    <string name="session_leave_hint">Poți ieși oricând din ecran: antrenamentul rămâne în desfășurare și îl continui din Acasă.</string>
     <string name="session_error_no_sets">Scrie repetările pentru cel puțin o serie înainte de a finaliza.</string>
     <string name="toast_session_saved">Antrenament finalizat. Îl găsești la Progres.</string>
 

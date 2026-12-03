@@ -1,5 +1,7 @@
 package com.iustinmoraru.prtracker.ui.workout
 
+import com.iustinmoraru.prtracker.data.session.ExerciseDraft
+import com.iustinmoraru.prtracker.data.session.SetDraft
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
 import com.iustinmoraru.prtracker.ui.common.Format
@@ -94,6 +96,13 @@ data class ExerciseLog(
     fun withoutSet(setIndex: Int): ExerciseLog =
         if (sets.size <= 1 || setIndex !in sets.indices) this else copy(sets = sets.filterIndexed { i, _ -> i != setIndex })
 
+    /** What is kept on the device while the workout is in progress. */
+    fun toDraft(): ExerciseDraft = ExerciseDraft(
+        sets = sets.map { SetDraft(weight = it.weight, reps = it.reps) },
+        minutes = minutes,
+        distance = distance,
+    )
+
     private fun updateSet(index: Int, change: (SetInput) -> SetInput): ExerciseLog =
         if (index !in sets.indices) this else copy(sets = sets.mapIndexed { i, set -> if (i == index) change(set) else set })
 
@@ -119,6 +128,13 @@ data class ExerciseLog(
                 SetInput(weight = weightText(weight))
             }
             return ExerciseLog(exercise, sets)
+        }
+
+        /** Restores a workout in progress; falls back to [empty] if the draft has no sets. */
+        fun fromDraft(exercise: Exercise, draft: ExerciseDraft): ExerciseLog {
+            val sets = draft.sets.map { SetInput(weight = it.weight, reps = it.reps) }
+            if (sets.isEmpty()) return empty(exercise)
+            return ExerciseLog(exercise, sets, minutes = draft.minutes, distance = draft.distance)
         }
 
         /** Pre-filled from a saved workout (older workouts repeat the same reps for every set). */

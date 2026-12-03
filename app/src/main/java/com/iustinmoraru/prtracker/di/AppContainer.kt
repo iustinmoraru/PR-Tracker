@@ -9,6 +9,7 @@ import com.iustinmoraru.prtracker.data.deadhang.DeadhangRepository
 import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
 import com.iustinmoraru.prtracker.data.routine.FirestoreRoutineRepository
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
+import com.iustinmoraru.prtracker.data.session.ActiveSessionStore
 import com.iustinmoraru.prtracker.data.session.FirestoreWorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
@@ -47,6 +48,9 @@ class AppContainer(context: Context) {
     val routineRepository: RoutineRepository by lazy {
         FirestoreRoutineRepository(FirebaseFirestore.getInstance(), authRepository)
     }
+
+    /** The workout in progress, kept on the device (works offline, survives closing the app). */
+    val activeSessionStore = ActiveSessionStore(context)
 
     val workoutSessionRepository: WorkoutSessionRepository by lazy {
         FirestoreWorkoutSessionRepository(FirebaseFirestore.getInstance(), authRepository)

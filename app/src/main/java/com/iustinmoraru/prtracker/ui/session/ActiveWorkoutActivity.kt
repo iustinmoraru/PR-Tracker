@@ -13,8 +13,9 @@ import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
 
 /**
- * Live workout started from a routine: stopwatch and the reps typed for every set.
- * When finished, the session is stored as a completed workout and its details are shown.
+ * Live workout started from a routine: stopwatch and the weight and reps typed for every set.
+ * Closing the screen keeps the workout in progress (it continues from Home). When finished,
+ * the session is stored as a completed workout and its details are shown.
  */
 class ActiveWorkoutActivity : ThemedActivity() {
 
@@ -37,6 +38,7 @@ class ActiveWorkoutActivity : ThemedActivity() {
             requestFinish = viewModel::pause,
             resume = viewModel::resume,
             finish = viewModel::finish,
+            discard = viewModel::discard,
         )
         setThemedContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -53,7 +55,11 @@ class ActiveWorkoutActivity : ThemedActivity() {
                 finish()
             }
 
-            ActiveWorkoutScreen(state = state, actions = actions, onQuit = ::finish)
+            LaunchedEffect(state.discarded) {
+                if (state.discarded) finish()
+            }
+
+            ActiveWorkoutScreen(state = state, actions = actions, onLeave = ::finish)
         }
     }
 

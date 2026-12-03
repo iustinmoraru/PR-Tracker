@@ -50,6 +50,7 @@ class MainActivity : ThemedActivity() {
         val navigation = MainNavigation(
             newRoutine = { startActivity(RoutineEditorActivity.intent(this)) },
             startRoutine = { startActivity(ActiveWorkoutActivity.intent(this, it.id)) },
+            resumeSession = { startActivity(ActiveWorkoutActivity.intent(this, it.routineId)) },
             editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
             editWorkout = { startActivity(WorkoutEditorActivity.intent(this, it.id)) },

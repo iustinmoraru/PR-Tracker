@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.BuildConfig
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.routine.Routine
+import com.iustinmoraru.prtracker.data.session.ActiveSession
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.ui.components.IconSquareButton
@@ -88,6 +89,8 @@ enum class MainTab { HOME, PROGRESS, TIMER, PROFILE }
 data class MainNavigation(
     val newRoutine: () -> Unit,
     val startRoutine: (Routine) -> Unit,
+    /** Opens the unfinished workout again (same screen, restored from the device). */
+    val resumeSession: (ActiveSession) -> Unit,
     val editRoutine: (Routine) -> Unit,
     val openWorkout: (Workout) -> Unit,
     val editWorkout: (Workout) -> Unit,
@@ -110,6 +113,12 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var pendingDelete by remember { mutableStateOf<Workout?>(null) }
     var pendingRoutineDelete by remember { mutableStateOf<Routine?>(null) }
+    // Routine the user wants to start while another workout is still in progress.
+    var pendingStart by remember { mutableStateOf<Routine?>(null) }
+    val startRoutine: (Routine) -> Unit = { routine ->
+        val active = state.activeSession
+        if (active != null && active.routineId != routine.id) pendingStart = routine else navigation.startRoutine(routine)
+    }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -176,8 +185,9 @@ fun MainScreen(
                             MainTab.HOME -> HomeTab(
                                 state = state,
                                 onNewRoutine = navigation.newRoutine,
+                                onResumeSession = { state.activeSession?.let(navigation.resumeSession) },
                                 routineActions = RoutineActions(
-                                    start = navigation.startRoutine,
+                                    start = startRoutine,
                                     edit = navigation.editRoutine,
                                     delete = { pendingRoutineDelete = it },
                                 ),
@@ -216,6 +226,28 @@ fun MainScreen(
         )
     }
 
+    val activeSession = state.activeSession
+    if (activeSession != null) pendingStart?.let { routine ->
+        AlertDialog(
+            onDismissRequest = { pendingStart = null },
+            title = { Text(stringResource(R.string.main_session_conflict_title)) },
+            text = { Text(stringResource(R.string.main_session_conflict_message, activeSession.routineName, routine.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingStart = null
+                    navigation.resumeSession(activeSession)
+                }) { Text(stringResource(R.string.main_session_conflict_resume), color = colors.accentText) }
+            },
+            dismissButton = {
+                // The new session replaces the unfinished one (nothing of it is saved).
+                TextButton(onClick = {
+                    pendingStart = null
+                    navigation.startRoutine(routine)
+                }) { Text(stringResource(R.string.main_session_conflict_replace), color = colors.error) }
+            },
+            containerColor = colors.sheet,
+        )
+    }
     pendingRoutineDelete?.let { routine ->
         ConfirmDialog(
             title = stringResource(R.string.main_delete_routine_title),
