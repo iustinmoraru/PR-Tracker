@@ -16,6 +16,7 @@
     <string name="action_keep_editing">Continuă editarea</string>
     <string name="action_delete">Șterge</string>
     <string name="action_edit">Editează</string>
+    <string name="action_remove">Elimină</string>
 
     <!-- Workouts (shared) -->
     <string name="duration_minutes">%1$d min</string>
@@ -165,6 +166,19 @@
     <string name="notification_record_line">%1$s: %2$s kg × %3$d</string>
     <string name="notification_timer_title">Deadhang finalizat</string>
     <string name="notification_timer_text">Ai ținut %1$d secunde. Priză excelentă!</string>
+
+    <!-- Routines -->
+    <string name="routine_eyebrow">Rutină</string>
+    <string name="routine_title_new">Rutină nouă</string>
+    <string name="routine_title_edit">Editează rutina</string>
+    <string name="routine_name_label">Numele rutinei</string>
+    <string name="routine_name_hint">Greutățile de aici sunt ținta ta. Le poți ajusta în timpul antrenamentului.</string>
+    <string name="routine_reorder_hint">Ține apăsat pe un exercițiu ca să-l muți sau să-l elimini.</string>
+    <string name="routine_save">Salvează rutina</string>
+    <string name="routine_move_up">Mută mai sus</string>
+    <string name="routine_move_down">Mută mai jos</string>
+    <string name="routine_load_failed">Rutina nu mai există sau nu a putut fi încărcată.</string>
+    <string name="toast_routine_saved">Rutină salvată.</string>
 
     <!-- Workout details -->
     <string name="detail_eyebrow">Antrenament</string>
