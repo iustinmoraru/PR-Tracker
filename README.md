@@ -7,13 +7,14 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 ## Funcționalități
 
 - **Autentificare** cu Google (Credential Manager) sau cu email și parolă, cu validarea datelor și mesaje de eroare clare.
-- **Rutine**: antrenamente reutilizabile (nume + exerciții cu numărul de serii și greutatea țintă), create o singură dată.
-- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii câte repetări ai făcut (cu sugestia de data trecută). Poți ajusta greutatea și adăuga sau scoate serii. La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile și seriile noi.
+- **Antrenamentele mele**: antrenamente reutilizabile (nume + exerciții cu numărul de serii și greutatea țintă), create o singură dată.
+- **Exerciții pe categorii** (Forță, Priză, Cardio): pe lângă cele predefinite, un exercițiu nou scris de tine e salvat automat în categoria lui. La cardio nu există serii sau greutate, ci durată și distanță.
+- **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii câte repetări ai făcut (cu sugestia de data trecută). Poți ajusta greutatea, adăuga sau scoate serii și restrânge seriile unui exercițiu (tap pe titlul lui). La **Finalizează**, antrenamentul se salvează în istoric și în progres; opțional, rutina păstrează greutățile și seriile noi.
 - **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
 - **Istoric**: detalii pentru fiecare antrenament, editare serie cu serie, ștergere și „Salvează ca rutină”.
 - **Recorduri personale (PR)**: calculate automat din antrenamentele finalizate, cu notificare la fiecare record nou și istoric pe exercițiu cu grafic.
 - **Progres**: antrenamente finalizate (luna aceasta vs. luna trecută), serie de săptămâni, numărul de PR-uri, minute, consistența din ultimele 7 zile.
-- **Deadhang timer**: cronometru pentru priză, pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație și notificare la final.
+- **Deadhang timer**: descrescător (30–90 s) sau crescător, cu pornire întârziată (3/5/10 s), pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație, notificare și **istoric** (cel mai lung deadhang, lista recentă).
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
 - Funcționează și **offline** (cache Firestore), cu sincronizare automată.
 
@@ -50,6 +51,8 @@ app/src/main/java/com/iustinmoraru/prtracker/
 ├── di/                      # AppContainer (dependency injection manual)
 ├── data/                    # surse de date: Firebase, DataStore
 │   ├── auth/                # AuthRepository, erori de autentificare
+│   ├── deadhang/            # istoricul deadhang (Firestore)
+│   ├── library/             # exerciții predefinite + personalizate (Firestore)
 │   ├── routine/             # rutine + RoutineRepository (Firestore)
 │   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
 │   └── workout/             # antrenamente + WorkoutRepository (Firestore)
