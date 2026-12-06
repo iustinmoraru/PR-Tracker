@@ -99,6 +99,15 @@ Proiectul compilează și fără Firebase, dar autentificarea și sincronizarea 
 
 > `google-services.json` nu conține secrete (cheile Firebase pentru Android sunt publice prin design), deci poate fi pus în repository, ca să poată compila oricine proiectul.
 
+## Securitate
+
+- **Reguli Firestore** (`firestore.rules`): fiecare utilizator ajunge doar la datele lui (`users/{uid}`), doar colecțiile folosite de aplicație sunt accesibile, iar fiecare scriere e validată (câmpuri permise, tipuri, limite). Se publică din consolă: Firestore Database → Rules.
+- **App Check**: cererile către Firestore poartă un token care dovedește că vin din aplicația reală (Play Integrity în release, debug token în debug).
+- **Autentificare**: Firebase Auth (parolele sunt stocate doar ca hash de Firebase); la înregistrare parola trebuie să aibă minim 8 caractere, cu literă și cifră.
+- **Ștergerea contului** din Profil șterge contul și toate datele (GDPR).
+- **Build release** cu R8 (cod micșorat și obfuscat); backup-ul Android include doar setările.
+- Datele de pe telefon (antrenamentul în desfășurare, notificările) sunt legate de cont și se șterg la ieșirea din cont.
+
 ## Rulare
 
 Deschide folderul proiectului în Android Studio și apasă **Run**. minSdk 26 (Android 8.0), targetSdk 35.
