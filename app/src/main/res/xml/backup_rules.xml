@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Only the settings (theme, notifications, weekly goal) are backed up;
+     the workout in progress and the notification list belong to this device and account. -->
 <full-backup-content>
-    <include domain="sharedpref" path="." />
-    <include domain="file" path="datastore/" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
 </full-backup-content>

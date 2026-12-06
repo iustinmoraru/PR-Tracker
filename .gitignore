@@ -19,6 +19,9 @@ captures/
 *.class
 output-metadata.json
 
+# Firebase config (project-specific; each developer downloads their own)
+app/google-services.json
+
 # Signing keys
 *.jks
 *.keystore
