@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.iustinmoraru.prtracker.data.account.AccountRepository
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
 import com.iustinmoraru.prtracker.data.deadhang.DeadhangRepository
 import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
@@ -58,6 +59,11 @@ class AppContainer(context: Context) {
 
     val workoutSessionRepository: WorkoutSessionRepository by lazy {
         FirestoreWorkoutSessionRepository(FirebaseFirestore.getInstance(), authRepository)
+    }
+
+    /** Deleting the account with all its data; needs Firebase, so only used after sign-in. */
+    val accountRepository: AccountRepository by lazy {
+        AccountRepository(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance(), activeSessionStore, notificationLog)
     }
 
     val exerciseLibrary: ExerciseLibraryRepository by lazy {

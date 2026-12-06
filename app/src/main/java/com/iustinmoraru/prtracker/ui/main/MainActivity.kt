@@ -79,6 +79,7 @@ class MainActivity : ThemedActivity() {
                 navigation = navigation,
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onSignOut = ::signOut,
+                onDeleteAccount = ::deleteAccount,
                 onMessageShown = viewModel::onMessageShown,
                 onNotificationsRead = viewModel::markNotificationsRead,
                 onClearNotifications = viewModel::clearNotifications,
@@ -101,6 +102,12 @@ class MainActivity : ThemedActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    /** Deletes the account and its data, then forgets the Google account choice. */
+    private fun deleteAccount() {
+        lifecycleScope.launch { GoogleSignInHelper(this@MainActivity).clearCredentials() }
+        viewModel.deleteAccount()
     }
 
     /** Signs out of Firebase and forgets the Google account choice. */

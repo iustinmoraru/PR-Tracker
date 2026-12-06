@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
+import com.iustinmoraru.prtracker.data.account.AccountRepository
+import com.iustinmoraru.prtracker.data.account.DeleteAccountError
+import com.iustinmoraru.prtracker.data.account.DeleteAccountException
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
 import com.iustinmoraru.prtracker.data.auth.UserProfile
 import com.iustinmoraru.prtracker.data.routine.Routine
@@ -32,6 +35,8 @@ import java.time.YearMonth
 sealed interface MainMessage {
     data class RoutineDeleted(val name: String) : MainMessage
     data object ActionFailed : MainMessage
+    data object DeleteAccountNeedsLogin : MainMessage
+    data object DeleteAccountFailed : MainMessage
 }
 
 /** Dashboard numbers derived from the workouts (see [WorkoutStats]). */
@@ -62,6 +67,8 @@ data class MainUiState(
     val signedOut: Boolean = false,
     /** Workout started but not finished yet (kept on the device), shown as "Continuă" on Home. */
     val activeSession: ActiveSession? = null,
+    /** The account is being deleted (shows a progress indicator). */
+    val isDeletingAccount: Boolean = false,
     /** Notifications received, newest first (the bell's list). */
     val notifications: List<AppNotification> = emptyList(),
 ) {
@@ -76,6 +83,7 @@ class MainViewModel(
     settingsRepository: SettingsRepository,
     private val sessionStore: ActiveSessionStore,
     private val notificationLog: NotificationLog,
+    private val accountRepository: () -> AccountRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState(user = authRepository.currentUser))
@@ -148,6 +156,27 @@ class MainViewModel(
         viewModelScope.launch { notificationLog.clear() }
     }
 
+    /** Deletes the account and all its data; on success the user is taken to the login screen. */
+    fun deleteAccount() {
+        if (_uiState.value.isDeletingAccount) return
+        _uiState.update { it.copy(isDeletingAccount = true) }
+        viewModelScope.launch {
+            accountRepository().deleteAccount()
+                .onSuccess {
+                    authRepository.signOut()
+                    _uiState.update { it.copy(isDeletingAccount = false, signedOut = true) }
+                }
+                .onFailure { error ->
+                    val message = if ((error as? DeleteAccountException)?.reason == DeleteAccountError.NEEDS_RECENT_LOGIN) {
+                        MainMessage.DeleteAccountNeedsLogin
+                    } else {
+                        MainMessage.DeleteAccountFailed
+                    }
+                    _uiState.update { it.copy(isDeletingAccount = false, message = message) }
+                }
+        }
+    }
+
     fun signOut() {
         // The list lives on the device: the next account must not see it.
         viewModelScope.launch { notificationLog.clear() }
@@ -166,6 +195,7 @@ class MainViewModel(
                     settingsRepository = app.container.settingsRepository,
                     sessionStore = app.container.activeSessionStore,
                     notificationLog = app.container.notificationLog,
+                    accountRepository = { app.container.accountRepository },
                 )
             }
         }

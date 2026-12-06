@@ -12,16 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +47,7 @@ fun ProfileTab(
     onOpenSettings: () -> Unit,
     onAbout: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
 ) {
     val colors = PrTheme.colors
     val user = state.user
@@ -92,6 +96,16 @@ fun ProfileTab(
         ProfileRow(Icons.Rounded.Settings, stringResource(R.string.settings_title), onOpenSettings)
         HorizontalDivider(color = colors.border)
         ProfileRow(Icons.Rounded.Info, stringResource(R.string.profile_about), onAbout)
+    }
+
+    Spacer(Modifier.height(28.dp))
+    // Kept apart from the other rows, in the error colour: it cannot be undone.
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = onDeleteAccount) {
+            Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = colors.error, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.delete_account_title_short), color = colors.error, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

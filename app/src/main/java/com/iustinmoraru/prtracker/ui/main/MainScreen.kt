@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -100,6 +101,7 @@ fun MainScreen(
     navigation: MainNavigation,
     onDeleteRoutine: (Routine) -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onMessageShown: () -> Unit,
     onNotificationsRead: () -> Unit,
     onClearNotifications: () -> Unit,
@@ -110,6 +112,7 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var pendingRoutineDelete by remember { mutableStateOf<Routine?>(null) }
     var showNotifications by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteAccount by rememberSaveable { mutableStateOf(false) }
     // Routine the user wants to start while another workout is still in progress.
     var pendingStart by remember { mutableStateOf<Routine?>(null) }
     val startRoutine: (Routine) -> Unit = { routine ->
@@ -131,6 +134,8 @@ fun MainScreen(
         val text = when (message) {
             is MainMessage.RoutineDeleted -> context.getString(R.string.main_deleted, message.name)
             MainMessage.ActionFailed -> context.getString(R.string.detail_action_failed)
+            MainMessage.DeleteAccountNeedsLogin -> context.getString(R.string.delete_account_needs_login)
+            MainMessage.DeleteAccountFailed -> context.getString(R.string.delete_account_failed)
         }
         onMessageShown()
         snackbarHostState.showSnackbar(text)
@@ -182,6 +187,7 @@ fun MainScreen(
                                 onOpenSettings = navigation.openSettings,
                                 onAbout = { showAbout = true },
                                 onSignOut = { confirmSignOut = true },
+                                onDeleteAccount = { confirmDeleteAccount = true },
                             )
                             MainTab.TIMER -> Unit
                         }
@@ -250,6 +256,32 @@ fun MainScreen(
                 onDeleteRoutine(routine)
             },
             onDismiss = { pendingRoutineDelete = null },
+        )
+    }
+    if (confirmDeleteAccount) {
+        ConfirmDialog(
+            title = stringResource(R.string.delete_account_title),
+            message = stringResource(R.string.delete_account_message),
+            confirmLabel = stringResource(R.string.delete_account_confirm),
+            onConfirm = {
+                confirmDeleteAccount = false
+                onDeleteAccount()
+            },
+            onDismiss = { confirmDeleteAccount = false },
+        )
+    }
+    if (state.isDeletingAccount) {
+        // Blocks the screen until the deletion finishes (it can take a few seconds).
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.delete_account_in_progress)) },
+            text = {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = colors.accentText)
+                }
+            },
+            confirmButton = {},
+            containerColor = colors.sheet,
         )
     }
     if (confirmSignOut) {

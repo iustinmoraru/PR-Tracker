@@ -89,6 +89,13 @@
     <string name="main_delete_routine_title">Ștergi antrenamentul?</string>
     <string name="main_delete_routine_message">„%1$s” va fi șters din antrenamentele tale. Ce ai făcut deja rămâne în istoric.</string>
     <string name="main_deleted">„%1$s” a fost șters.</string>
+    <string name="delete_account_title_short">Șterge contul</string>
+    <string name="delete_account_title">Ștergi contul definitiv?</string>
+    <string name="delete_account_message">Se șterg contul și toate datele tale: antrenamentele, istoricul, recordurile, exercițiile personalizate și istoricul de deadhang. Acțiunea nu poate fi anulată.</string>
+    <string name="delete_account_confirm">Șterge definitiv</string>
+    <string name="delete_account_in_progress">Se șterge contul…</string>
+    <string name="delete_account_needs_login">Din motive de securitate, ieși din cont, intră din nou și apoi șterge contul în următoarele minute. Nu s-a șters nimic.</string>
+    <string name="delete_account_failed">Contul nu a putut fi șters. Verifică conexiunea la internet și încearcă din nou.</string>
     <string name="main_sign_out_title">Ieși din cont?</string>
     <string name="main_sign_out_message">Datele tale rămân salvate în cloud și le regăsești la următoarea autentificare.</string>
     <string name="main_about_text">Versiunea %1$s\n\nUrmărește-ți antrenamentele, progresul lunar și consistența la sală.</string>
