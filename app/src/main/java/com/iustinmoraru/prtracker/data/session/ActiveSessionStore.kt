@@ -41,11 +41,16 @@ data class ActiveSession(
     val pausedTotalMillis: Long = 0L,
     /** Set while the "finish" dialog is open: the stopwatch is paused. */
     val pausedAtMillis: Long? = null,
+    /** Last time something happened in the workout; see [SessionClock]. */
+    val lastActivityAtMillis: Long = startedAtMillis,
     val exercises: List<ExerciseDraft> = emptyList(),
 ) {
-    /** Active workout time at [now]; frozen while paused. */
+    /** Active workout time at [now]; frozen while paused or once the workout is idle. */
     fun elapsedMillis(now: Long): Long =
-        ((pausedAtMillis ?: now) - startedAtMillis - pausedTotalMillis).coerceAtLeast(0)
+        SessionClock.elapsedMillis(startedAtMillis, pausedTotalMillis, pausedAtMillis, lastActivityAtMillis, now)
+
+    /** Nothing happened for [SessionClock.IDLE_LIMIT_MILLIS]: the stopwatch is stopped. */
+    fun isIdle(now: Long): Boolean = SessionClock.isIdle(lastActivityAtMillis, pausedAtMillis, now)
 }
 
 /** Keeps at most one [ActiveSession], as JSON in a Preferences DataStore. */
@@ -75,6 +80,7 @@ class ActiveSessionStore(context: Context) {
             .put("startedAt", session.startedAtMillis)
             .put("pausedTotal", session.pausedTotalMillis)
             .put("pausedAt", session.pausedAtMillis ?: JSONObject.NULL)
+            .put("lastActivity", session.lastActivityAtMillis)
             .put(
                 "exercises",
                 JSONArray(
@@ -92,13 +98,17 @@ class ActiveSessionStore(context: Context) {
         fun decode(json: String): ActiveSession? = try {
             val root = JSONObject(json)
             val exercises = root.getJSONArray("exercises")
+            val pausedAt = if (root.isNull("pausedAt")) null else root.getLong("pausedAt")
+            // Sessions saved by 1.4 have no last activity: the pause or the start is the best guess.
+            val startedAt = root.getLong("startedAt")
             ActiveSession(
                 userId = root.getString("userId"),
                 routineId = root.getString("routineId"),
                 routineName = root.getString("routineName"),
-                startedAtMillis = root.getLong("startedAt"),
+                startedAtMillis = startedAt,
                 pausedTotalMillis = root.optLong("pausedTotal", 0L),
-                pausedAtMillis = if (root.isNull("pausedAt")) null else root.getLong("pausedAt"),
+                pausedAtMillis = pausedAt,
+                lastActivityAtMillis = root.optLong("lastActivity", pausedAt ?: startedAt),
                 exercises = List(exercises.length()) { index ->
                     val exercise = exercises.getJSONObject(index)
                     val sets = exercise.getJSONArray("sets")

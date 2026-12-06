@@ -12,6 +12,7 @@ import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.session.ActiveSession
 import com.iustinmoraru.prtracker.data.session.ActiveSessionStore
+import com.iustinmoraru.prtracker.data.session.SessionClock
 import com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository
 import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
@@ -42,6 +43,10 @@ data class ActiveWorkoutUiState(
     val pausedTotalMillis: Long = 0L,
     /** Set while the stopwatch is paused, i.e. while the "finish" dialog is open. */
     val pausedAtMillis: Long? = null,
+    /** Last set typed, pause or resume; after a long idle time the stopwatch stops (see [SessionClock]). */
+    val lastActivityAtMillis: Long = 0L,
+    /** How long the workout had been left idle when it was reopened (shown once), or null. */
+    val idleGapMillis: Long? = null,
     val exercises: List<ExerciseLog> = emptyList(),
     val isFinishing: Boolean = false,
     val error: SessionError? = null,
@@ -55,9 +60,18 @@ data class ActiveWorkoutUiState(
 
     val isPaused: Boolean get() = pausedAtMillis != null
 
-    /** Active workout time at [now]; frozen while paused. */
+    /** Active workout time at [now]; frozen while paused or once the workout is idle. */
     fun elapsedMillis(now: Long): Long =
-        ((pausedAtMillis ?: now) - startedAtMillis - pausedTotalMillis).coerceAtLeast(0)
+        SessionClock.elapsedMillis(startedAtMillis, pausedTotalMillis, pausedAtMillis, lastActivityAtMillis, now)
+
+    /**
+     * The state after something happened at [now]: if the workout had been idle, that gap is
+     * excluded, so the stopwatch continues from the last activity instead of jumping ahead.
+     */
+    fun touched(now: Long): ActiveWorkoutUiState = copy(
+        pausedTotalMillis = SessionClock.pausedTotalAfterActivity(pausedTotalMillis, pausedAtMillis, lastActivityAtMillis, now),
+        lastActivityAtMillis = now,
+    )
 }
 
 /**
@@ -108,15 +122,18 @@ class ActiveWorkoutViewModel(
         val exercises = loaded.exercises.mapIndexed { index, exercise ->
             saved?.exercises?.getOrNull(index)?.let { ExerciseLog.fromDraft(exercise, it) } ?: ExerciseLog.empty(exercise)
         }
+        val now = clock()
         _uiState.update {
             it.copy(
                 isLoading = false,
                 routineName = loaded.name,
                 exercises = exercises,
-                startedAtMillis = saved?.startedAtMillis ?: clock(),
+                startedAtMillis = saved?.startedAtMillis ?: now,
                 pausedTotalMillis = saved?.pausedTotalMillis ?: 0L,
                 pausedAtMillis = saved?.pausedAtMillis,
-            )
+                lastActivityAtMillis = saved?.lastActivityAtMillis ?: now,
+                idleGapMillis = saved?.takeIf { s -> s.isIdle(now) }?.let { s -> now - s.lastActivityAtMillis },
+            ).touched(now)
         }
         persist()
     }
@@ -141,7 +158,7 @@ class ActiveWorkoutViewModel(
     private fun updateExercise(index: Int, change: (ExerciseLog) -> ExerciseLog) {
         _uiState.update { state ->
             if (index !in state.exercises.indices) return@update state
-            state.copy(
+            state.touched(clock()).copy(
                 exercises = state.exercises.mapIndexed { i, item -> if (i == index) change(item) else item },
                 error = null,
             )
@@ -155,7 +172,7 @@ class ActiveWorkoutViewModel(
     fun pause() {
         if (_uiState.value.isPaused) return
         val now = clock()
-        _uiState.update { it.copy(pausedAtMillis = now) }
+        _uiState.update { it.touched(now).copy(pausedAtMillis = now) }
         persist()
     }
 
@@ -163,8 +180,9 @@ class ActiveWorkoutViewModel(
     fun resume() {
         val state = _uiState.value
         val pausedAt = state.pausedAtMillis ?: return
-        val total = state.pausedTotalMillis + (clock() - pausedAt)
-        _uiState.update { it.copy(pausedTotalMillis = total, pausedAtMillis = null) }
+        val now = clock()
+        val total = state.pausedTotalMillis + (now - pausedAt)
+        _uiState.update { it.copy(pausedTotalMillis = total, pausedAtMillis = null, lastActivityAtMillis = now) }
         persist()
     }
 
@@ -238,6 +256,9 @@ class ActiveWorkoutViewModel(
         }
     }
 
+    /** The idle notice was shown. */
+    fun idleNoticeShown() = _uiState.update { it.copy(idleGapMillis = null) }
+
     /** "Renunță la antrenament": nothing is saved and the workout in progress is forgotten. */
     fun discard() {
         ended = true
@@ -258,6 +279,7 @@ class ActiveWorkoutViewModel(
             startedAtMillis = state.startedAtMillis,
             pausedTotalMillis = state.pausedTotalMillis,
             pausedAtMillis = state.pausedAtMillis,
+            lastActivityAtMillis = state.lastActivityAtMillis,
             exercises = state.exercises.map { it.toDraft() },
         )
         // DataStore applies the writes one after another, in the order they were made.

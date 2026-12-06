@@ -54,7 +54,12 @@ fun ActiveSessionBanner(session: ActiveSession, onResume: () -> Unit, modifier: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Eyebrow(stringResource(R.string.session_eyebrow), color = OnLime.copy(alpha = 0.6f))
+            // Left idle for a long time: the stopwatch is stopped at the last activity.
+            val idle = session.isIdle(now)
+            Eyebrow(
+                stringResource(if (idle) R.string.home_session_idle else R.string.session_eyebrow),
+                color = OnLime.copy(alpha = 0.6f),
+            )
             Text(
                 text = session.routineName,
                 style = MaterialTheme.typography.titleMedium,

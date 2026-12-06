@@ -99,6 +99,7 @@
     <string name="home_streak">serie activă</string>
     <string name="home_this_month">luna aceasta</string>
     <string name="home_session_resume">Continuă</string>
+    <string name="home_session_idle">Întrerupt · cronometru oprit</string>
     <string name="home_history_show_more">Arată mai multe (%1$d)</string>
     <string name="home_history_show_less">Arată mai puține</string>
     <string name="home_history_eyebrow">Istoric</string>
@@ -293,6 +294,11 @@
         <item quantity="one">Acum %1$d săptămână</item>
         <item quantity="few">Acum %1$d săptămâni</item>
         <item quantity="other">Acum %1$d de săptămâni</item>
+    </plurals>
+    <plurals name="session_idle_notice">
+        <item quantity="one">Antrenamentul a stat neatins %1$d oră: cronometrul s-a oprit la ultima ta activitate și continuă de acolo.</item>
+        <item quantity="few">Antrenamentul a stat neatins %1$d ore: cronometrul s-a oprit la ultima ta activitate și continuă de acolo.</item>
+        <item quantity="other">Antrenamentul a stat neatins %1$d de ore: cronometrul s-a oprit la ultima ta activitate și continuă de acolo.</item>
     </plurals>
     <plurals name="weeks_short">
         <item quantity="one">%d săpt.</item>

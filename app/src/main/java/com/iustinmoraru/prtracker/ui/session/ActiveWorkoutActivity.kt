@@ -50,6 +50,15 @@ class ActiveWorkoutActivity : ThemedActivity() {
                 finish()
             }
 
+            // The workout had been left idle: say that its stopwatch stopped at the last activity.
+            LaunchedEffect(state.idleGapMillis) {
+                val gap = state.idleGapMillis ?: return@LaunchedEffect
+                val hours = (gap / 3_600_000L).toInt()
+                val message = resources.getQuantityString(R.plurals.session_idle_notice, hours, hours)
+                Toast.makeText(this@ActiveWorkoutActivity, message, Toast.LENGTH_LONG).show()
+                viewModel.idleNoticeShown()
+            }
+
             LaunchedEffect(state.discarded) {
                 if (state.discarded) finish()
             }
