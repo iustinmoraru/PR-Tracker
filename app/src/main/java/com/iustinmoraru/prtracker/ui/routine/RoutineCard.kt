@@ -1,9 +1,9 @@
 package com.iustinmoraru.prtracker.ui.routine
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
@@ -37,10 +43,10 @@ import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import com.iustinmoraru.prtracker.ui.workout.style
 
 /**
- * A routine on the Home screen. Tapping it starts the workout; a long press opens the
- * context menu (handled by the caller).
+ * A routine on the Home screen. Only the lime play button starts the workout (a tap on the
+ * rest of the card does nothing, so a workout is never started by accident); a long press
+ * anywhere opens the context menu (handled by the caller).
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RoutineCard(
     routine: Routine,
@@ -52,6 +58,9 @@ fun RoutineCard(
     val shape = RoundedCornerShape(20.dp)
     val style = (routine.exercises.firstOrNull()?.category ?: ExerciseCategory.STRENGTH).style
     val startLabel = stringResource(R.string.routine_start)
+    val optionsLabel = stringResource(R.string.cd_routine_options)
+    val haptics = LocalHapticFeedback.current
+    val openMenu = onLongClick
 
     Row(
         modifier = modifier
@@ -59,12 +68,20 @@ fun RoutineCard(
             .clip(shape)
             .background(colors.card)
             .border(1.dp, colors.border, shape)
-            .combinedClickable(
-                onClick = onStart,
-                onClickLabel = startLabel,
-                onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.cd_routine_options),
-            )
+            // Long press only: no ripple and no action on a plain tap.
+            .pointerInput(openMenu) {
+                detectTapGestures(onLongPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    openMenu()
+                })
+            }
+            .semantics {
+                // Explicit receiver: the semantics action, not the onLongClick parameter.
+                this.onLongClick(label = optionsLabel) {
+                    openMenu()
+                    true
+                }
+            }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -81,7 +98,8 @@ fun RoutineCard(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Lime),
+                .background(Lime)
+                .clickable(role = Role.Button, onClickLabel = startLabel, onClick = onStart),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = startLabel, tint = OnLime, modifier = Modifier.size(24.dp))

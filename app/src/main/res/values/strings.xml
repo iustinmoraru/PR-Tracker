@@ -96,7 +96,7 @@
     <string name="main_deleted">„%1$s” a fost șters.</string>
     <string name="main_sign_out_title">Ieși din cont?</string>
     <string name="main_sign_out_message">Datele tale rămân salvate în cloud și le regăsești la următoarea autentificare.</string>
-    <string name="main_about_text">Versiunea %1$s\n\nUrmărește-ți antrenamentele, progresul săptămânal și consistența la sală. Proiect pentru laboratorul de Calcul Mobil.</string>
+    <string name="main_about_text">Versiunea %1$s\n\nUrmărește-ți antrenamentele, progresul lunar și consistența la sală.</string>
 
     <string name="home_default_name">atlet</string>
     <string name="home_week">Săptămâna %1$s</string>
