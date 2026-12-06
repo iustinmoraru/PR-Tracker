@@ -15,6 +15,7 @@ import com.iustinmoraru.prtracker.ui.auth.GoogleSignInHelper
 import com.iustinmoraru.prtracker.ui.auth.LoginActivity
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
+import com.iustinmoraru.prtracker.ui.records.PersonalRecordsActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 import com.iustinmoraru.prtracker.ui.session.ActiveWorkoutActivity
 import com.iustinmoraru.prtracker.ui.settings.SettingsActivity
@@ -51,6 +52,7 @@ class MainActivity : ThemedActivity() {
             resumeSession = { startActivity(ActiveWorkoutActivity.intent(this, it.routineId)) },
             editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
+            openRecords = { startActivity(PersonalRecordsActivity.intent(this)) },
             openSettings = { startActivity(SettingsActivity.intent(this)) },
         )
 

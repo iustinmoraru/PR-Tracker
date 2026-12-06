@@ -131,4 +131,53 @@ class WorkoutStatsTest {
         assertEquals(YearMonth.of(2026, 9), WorkoutStats.firstMonth(workouts))
         assertEquals(null, WorkoutStats.firstMonth(emptyList()))
     }
+
+    @Test
+    fun `personal record is the heaviest completed set`() {
+        val workouts = listOf(
+            workout("1", today.minusDays(10), bench(60.0)),
+            workout("2", today.minusDays(3), bench(70.0)),
+            workout("3", today, bench(90.0), done = false), // planned: does not count
+        )
+        val record = WorkoutStats.personalRecords(workouts).single()
+        assertEquals(70.0, record.weightKg, 0.0)
+        assertEquals("2", record.workoutId)
+    }
+
+    @Test
+    fun `same weight with more reps is a better record, equal keeps the first`() {
+        val workouts = listOf(
+            workout("1", today.minusDays(5), bench(80.0, reps = 5)),
+            workout("2", today.minusDays(3), bench(80.0, reps = 6)),
+            workout("3", today.minusDays(1), bench(80.0, reps = 6)),
+        )
+        assertEquals("2", WorkoutStats.personalRecords(workouts).single().workoutId)
+    }
+
+    @Test
+    fun `record uses the best set of a workout with different weights`() {
+        val ramp = Exercise.performed(bench(0.0), listOf(SetEntry(10, 60.0), SetEntry(5, 80.0)))
+        val record = WorkoutStats.personalRecords(listOf(workout("1", today, ramp))).single()
+        assertEquals(80.0, record.weightKg, 0.0)
+        assertEquals(5, record.reps)
+    }
+
+    @Test
+    fun `cardio records are measured by distance`() {
+        val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
+        val workouts = listOf(
+            workout("1", today.minusDays(3), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)),
+            workout("2", today, Exercise.performedCardio(run, minutes = 25, distanceKm = 5.5)),
+        )
+        val record = WorkoutStats.personalRecords(workouts).single()
+        assertEquals("2", record.workoutId)
+        assertEquals(5.5, record.distanceKm, 0.0)
+    }
+
+    @Test
+    fun `every exercise gets its own record, sorted by name`() {
+        val squat = Exercise(name = "Squat", category = ExerciseCategory.STRENGTH, sets = 3, reps = 5, weightKg = 100.0)
+        val records = WorkoutStats.personalRecords(listOf(workout("1", today, squat, bench(60.0))))
+        assertEquals(listOf("Bench press", "Squat"), records.map { it.exerciseName })
+    }
 }

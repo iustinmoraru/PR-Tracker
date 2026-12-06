@@ -15,6 +15,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 - **Acasă**: rutinele tale (butonul verde = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
 - **Istoric**: ultimele 5 antrenamente, cu „Arată mai multe” pentru rest; tap deschide detaliile (doar citire), de unde se pot șterge sau salva ca rutină.
 - **Progres pe luni**: comuți între luni cu săgețile (înapoi până la primul antrenament). Pentru luna aleasă vezi antrenamentele finalizate din obiectivul lunii (obiectivul săptămânal × săptămânile lunii) și diferența față de luna dinainte, timpul total, durata medie și seriile, un calendar al lunii cu zilele de antrenament încercuite în culoarea aplicației și lista antrenamentelor.
+- **Recorduri personale**: din Progres, cardul „Recorduri personale” deschide un ecran cu cel mai bun set la fiecare exercițiu făcut vreodată (cea mai mare greutate, la egalitate mai multe repetări; la cardio cea mai lungă distanță), grupate pe Forță / Priză / Cardio, cu data și antrenamentul în care a fost atins.
 - **Notificări**: clopoțelul deschide lista notificărilor primite (păstrate pe telefon, maxim 50, cu „Șterge tot”), plus stadiul obiectivului săptămânal; punctul roșu apare doar când există notificări necitite.
 - **Deadhang timer**: descrescător (30–90 s) sau crescător, cu pornire întârziată (3/5/10 s), pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație, notificare și **istoric** (cel mai lung deadhang, lista recentă).
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
@@ -26,7 +27,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 |---|---|
 | Autentificare și validare | `LoginActivity`, `AuthRepository`, `AuthValidator` (+ teste unitare) |
 | Evenimente UI | click, long click (meniu contextual pe rutine și exerciții), introducerea repetărilor pe serii (text), scuturare (senzor), vibrație, notificări |
-| Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutDetailActivity`, `SettingsActivity` |
+| Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutDetailActivity`, `PersonalRecordsActivity`, `SettingsActivity` |
 | Meniu funcțional | meniul de opțiuni din header, meniul contextual (long press), meniul ⋮ din detalii, bara de navigare |
 | Stocare date | Cloud Firestore (cloud, scrieri atomice cu `WriteBatch`) + DataStore (local: setări și antrenamentul în desfășurare) |
 | Design și UX | design Figma, temă luminoasă/întunecată, stări de încărcare/gol/eroare, confirmări, snackbar-uri |
@@ -60,7 +61,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
 │   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
 │   └── workout/             # antrenamente + WorkoutRepository (Firestore)
 ├── domain/                  # logică pură Kotlin, testată unitar
-│   ├── stats/               # rezumatul pe lună, obiectivul lunar, serii de săptămâni
+│   ├── stats/               # rezumatul pe lună, obiectivul lunar, serii de săptămâni, recorduri personale
 │   └── validation/          # validări pentru autentificare și antrenamente
 ├── notifications/           # AppNotifier (canale + notificări) și NotificationLog (lista de sub clopoțel)
 ├── sensors/                 # ShakeDetector (accelerometru)

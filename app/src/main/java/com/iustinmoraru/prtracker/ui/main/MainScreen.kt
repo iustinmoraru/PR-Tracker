@@ -91,6 +91,7 @@ data class MainNavigation(
     val editRoutine: (Routine) -> Unit,
     val openWorkout: (Workout) -> Unit,
     val openSettings: () -> Unit,
+    val openRecords: () -> Unit,
 )
 
 @Composable
@@ -175,7 +176,7 @@ fun MainScreen(
                                 ),
                                 workoutActions = actions,
                             )
-                            MainTab.PROGRESS -> ProgressTab(state, onOpenWorkout = navigation.openWorkout)
+                            MainTab.PROGRESS -> ProgressTab(state, onOpenWorkout = navigation.openWorkout, onOpenRecords = navigation.openRecords)
                             MainTab.PROFILE -> ProfileTab(
                                 state = state,
                                 onOpenSettings = navigation.openSettings,

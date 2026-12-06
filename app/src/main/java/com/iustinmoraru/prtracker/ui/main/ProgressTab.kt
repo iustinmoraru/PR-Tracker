@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
@@ -46,16 +47,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.domain.stats.MonthSummary
+import com.iustinmoraru.prtracker.domain.stats.PersonalRecord
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
 import com.iustinmoraru.prtracker.ui.common.Format
 import com.iustinmoraru.prtracker.ui.common.monthTitle
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
 import com.iustinmoraru.prtracker.ui.components.IconSquareButton
+import com.iustinmoraru.prtracker.ui.components.IconTile
 import com.iustinmoraru.prtracker.ui.components.PrCard
+import com.iustinmoraru.prtracker.ui.records.recordCountLabel
+import com.iustinmoraru.prtracker.ui.records.recordSummary
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
@@ -68,10 +74,11 @@ import java.time.temporal.ChronoUnit
  * "Progres" tab, one month at a time: the arrows switch between months (back to the month of
  * the first workout, forward up to the current one). For the chosen month it shows the
  * completed workouts against the monthly goal and the month before, total time, average
- * duration and sets, a calendar with the days trained on, and the month's workouts.
+ * duration and sets, a calendar with the days trained on, the entry to the personal records
+ * (all time) and the month's workouts.
  */
 @Composable
-fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit) {
+fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit, onOpenRecords: () -> Unit) {
     val colors = PrTheme.colors
     val dashboard = state.dashboard
     val today = dashboard.today
@@ -84,6 +91,8 @@ fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit) {
     val summary = remember(state.workouts, month) { WorkoutStats.monthSummary(state.workouts, month) }
     val previous = remember(state.workouts, month) { WorkoutStats.monthSummary(state.workouts, month.minusMonths(1)) }
     val goal = WorkoutStats.monthlyGoal(dashboard.weeklyGoal, month)
+    // All-time, not only the chosen month.
+    val records = remember(state.workouts) { WorkoutStats.personalRecords(state.workouts) }
 
     Spacer(Modifier.height(20.dp))
     Eyebrow(stringResource(R.string.progress_eyebrow))
@@ -127,6 +136,9 @@ fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit) {
         Spacer(Modifier.height(16.dp))
         MonthCalendar(month = month, workoutDays = summary.workoutDays, today = today)
     }
+
+    Spacer(Modifier.height(12.dp))
+    RecordsCard(records = records, onClick = onOpenRecords)
 
     Spacer(Modifier.height(28.dp))
     Eyebrow(stringResource(R.string.progress_completed_workouts))
@@ -320,6 +332,44 @@ private fun MonthCalendar(month: YearMonth, workoutDays: Set<Int>, today: LocalD
                 }
             }
         }
+    }
+}
+
+/** "Recorduri personale · 12 exerciții · cel mai recent: Bench press 80 kg × 5" → all records. */
+@Composable
+private fun RecordsCard(records: List<PersonalRecord>, onClick: () -> Unit) {
+    val colors = PrTheme.colors
+    val latest = records.maxByOrNull { it.date }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.card)
+            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.records_open), onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconTile(Icons.Rounded.EmojiEvents, background = Lime, tint = OnLime, size = 44.dp, iconSize = 22.dp, cornerRadius = 13.dp)
+        Column(Modifier.weight(1f)) {
+            Eyebrow(stringResource(R.string.records_title))
+            Text(
+                text = if (records.isEmpty()) stringResource(R.string.records_none_yet) else recordCountLabel(records.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textPrimary,
+            )
+            latest?.let {
+                Text(
+                    text = stringResource(R.string.records_latest, it.exerciseName, recordSummary(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.textMuted)
     }
 }
 

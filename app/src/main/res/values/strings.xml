@@ -123,6 +123,16 @@
     <string name="progress_vs_previous_same">La fel ca luna dinainte</string>
     <string name="progress_total_time">timp total</string>
     <string name="progress_average_time">medie / antr.</string>
+    <string name="records_title">Recorduri personale</string>
+    <string name="records_open">Vezi toate recordurile</string>
+    <string name="records_none_yet">Încă niciun record</string>
+    <string name="records_latest">Cel mai recent: %1$s · %2$s</string>
+    <string name="records_explanation">Cel mai bun set la fiecare exercițiu: cea mai mare greutate (la egalitate, mai multe repetări). La cardio, cea mai lungă distanță. Apasă pe un record ca să vezi antrenamentul în care l-ai făcut.</string>
+    <string name="records_empty">Finalizează un antrenament ca să apară primele recorduri.</string>
+    <string name="records_load_failed">Nu am putut încărca recordurile. Verifică conexiunea și încearcă din nou.</string>
+    <string name="records_achieved_on">Atins pe %1$s</string>
+    <string name="record_weight_reps">%1$s kg × %2$d</string>
+    <string name="record_reps_only">%1$d rep.</string>
     <string name="progress_calendar_title">Zilele cu antrenament</string>
     <string name="progress_this_month">Luna aceasta</string>
     <string name="progress_last_month">Luna trecută</string>
@@ -296,6 +306,11 @@
     <string name="settings_section_about">Despre</string>
     <string name="settings_version">Versiunea %1$s</string>
 
+    <plurals name="records_count">
+        <item quantity="one">%1$d exercițiu</item>
+        <item quantity="few">%1$d exerciții</item>
+        <item quantity="other">%1$d de exerciții</item>
+    </plurals>
     <plurals name="progress_days">
         <item quantity="one">%1$d zi</item>
         <item quantity="few">%1$d zile</item>

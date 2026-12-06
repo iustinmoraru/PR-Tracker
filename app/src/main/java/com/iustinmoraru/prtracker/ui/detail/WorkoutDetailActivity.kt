@@ -12,7 +12,7 @@ import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 
-/** Details of a single workout: duration, exercises with the reps of every set, PR badges. */
+/** Details of a single workout: duration, time range and the exercises with every set. */
 class WorkoutDetailActivity : ThemedActivity() {
 
     private val viewModel: WorkoutDetailViewModel by viewModels { WorkoutDetailViewModel.Factory }

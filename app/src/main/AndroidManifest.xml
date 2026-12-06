@@ -42,6 +42,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.records.PersonalRecordsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.session.ActiveWorkoutActivity"
             android:exported="false"
             android:launchMode="singleTop"

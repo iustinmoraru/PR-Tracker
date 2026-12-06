@@ -1,5 +1,6 @@
 package com.iustinmoraru.prtracker.domain.stats
 
+import com.iustinmoraru.prtracker.data.workout.ExerciseCategory
 import com.iustinmoraru.prtracker.data.workout.Workout
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -23,6 +24,28 @@ data class MonthSummary(
 
     /** Strength and grip sets (cardio has no sets). */
     val totalSets: Int get() = completed.sumOf { workout -> workout.exercises.filterNot { it.isCardio }.sumOf { it.sets } }
+}
+
+/**
+ * The best set ever done for one exercise.
+ * Strength and grip: the heaviest set, and with equal weight the one with more reps.
+ * Cardio: the longest distance, and with equal distance the shorter time (or, without a
+ * distance, the longest duration).
+ */
+data class PersonalRecord(
+    /** [com.iustinmoraru.prtracker.data.workout.Exercise.key]: the same exercise across workouts. */
+    val exerciseKey: String,
+    val exerciseName: String,
+    val category: ExerciseCategory,
+    val weightKg: Double,
+    val reps: Int,
+    val distanceKm: Double,
+    val durationMinutes: Int,
+    /** When it was first achieved, and in which workout (to open it). */
+    val date: LocalDate,
+    val workoutId: String,
+) {
+    val isCardio: Boolean get() = category == ExerciseCategory.CARDIO
 }
 
 /**
@@ -81,4 +104,51 @@ object WorkoutStats {
     /** Month of the oldest completed workout (how far back Progress can go). */
     fun firstMonth(workouts: List<Workout>): YearMonth? =
         workouts.filter { it.isCompleted }.minOfOrNull { it.date }?.let(YearMonth::from)
+
+    /**
+     * The personal record of every exercise in the completed [workouts], sorted by exercise
+     * name. A record is credited to the first workout that reached it.
+     */
+    fun personalRecords(workouts: List<Workout>): List<PersonalRecord> {
+        val best = mutableMapOf<String, PersonalRecord>()
+        workouts.filter { it.isCompleted }
+            .sortedWith(compareBy<Workout> { it.date }.thenBy { it.startedAt })
+            .forEach { workout ->
+                workout.exercises.forEach { exercise ->
+                    val candidate = PersonalRecord(
+                        exerciseKey = exercise.key,
+                        exerciseName = exercise.name.trim(),
+                        category = exercise.category,
+                        weightKg = exercise.weightKg,
+                        reps = exercise.reps,
+                        distanceKm = exercise.distanceKm,
+                        durationMinutes = exercise.durationMinutes,
+                        date = workout.date,
+                        workoutId = workout.id,
+                    )
+                    if (!candidate.isMeaningful()) return@forEach
+                    val current = best[exercise.key]
+                    if (current == null || isBetter(candidate, current)) best[exercise.key] = candidate
+                }
+            }
+        return best.values.sortedBy { it.exerciseName.lowercase() }
+    }
+
+    /** Nothing recorded (no reps, no distance, no time) cannot be a record. */
+    private fun PersonalRecord.isMeaningful(): Boolean =
+        if (isCardio) distanceKm > 0 || durationMinutes > 0 else reps > 0
+
+    /** Strictly better: an equal result keeps the record where it was first reached. */
+    private fun isBetter(candidate: PersonalRecord, current: PersonalRecord): Boolean = if (candidate.isCardio) {
+        when {
+            candidate.distanceKm != current.distanceKm -> candidate.distanceKm > current.distanceKm
+            candidate.distanceKm > 0 -> candidate.durationMinutes in 1 until current.durationMinutes
+            else -> candidate.durationMinutes > current.durationMinutes
+        }
+    } else {
+        when {
+            candidate.weightKg != current.weightKg -> candidate.weightKg > current.weightKg
+            else -> candidate.reps > current.reps
+        }
+    }
 }
