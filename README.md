@@ -106,7 +106,7 @@ Proiectul compilează și fără Firebase, dar autentificarea și sincronizarea 
 - **Autentificare**: Firebase Auth (parolele sunt stocate doar ca hash de Firebase); la înregistrare parola trebuie să aibă minim 8 caractere, cu literă și cifră.
 - **Ștergerea contului** din Profil șterge contul și toate datele (GDPR).
 - **Build release** cu R8 (cod micșorat și obfuscat); backup-ul Android include doar setările.
-- Datele de pe telefon (antrenamentul în desfășurare, notificările) sunt legate de cont și se șterg la ieșirea din cont.
+- Datele de pe telefon sunt legate de cont: antrenamentul în desfășurare nu e vizibil altui cont de pe același telefon, iar lista de notificări se șterge la ieșirea din cont.
 
 ## Rulare
 
