@@ -127,7 +127,6 @@
     <string name="records_open">Vezi toate recordurile</string>
     <string name="records_none_yet">Încă niciun record</string>
     <string name="records_latest">Cel mai recent: %1$s · %2$s</string>
-    <string name="records_explanation">Cel mai bun set la fiecare exercițiu: cea mai mare greutate (la egalitate, mai multe repetări). La cardio, cea mai lungă distanță. Apasă pe un record ca să vezi antrenamentul în care l-ai făcut.</string>
     <string name="records_empty">Finalizează un antrenament ca să apară primele recorduri.</string>
     <string name="records_load_failed">Nu am putut încărca recordurile. Verifică conexiunea și încearcă din nou.</string>
     <string name="records_achieved_on">Atins pe %1$s</string>

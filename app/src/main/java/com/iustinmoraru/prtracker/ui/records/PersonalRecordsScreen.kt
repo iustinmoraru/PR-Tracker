@@ -87,13 +87,6 @@ fun PersonalRecordsScreen(state: RecordsUiState, onBack: () -> Unit, onOpenWorko
                 }
             }
             else -> {
-                item {
-                    Text(
-                        stringResource(R.string.records_explanation),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textMuted,
-                    )
-                }
                 groups.forEach { (category, records) ->
                     item(key = "header-$category") {
                         Spacer(Modifier.height(8.dp))
