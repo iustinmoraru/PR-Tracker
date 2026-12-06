@@ -1,10 +1,137 @@
 rules_version = '2';
 
-// Each user can only read and write their own data under users/{uid}.
+// PR Tracker – Cloud Firestore security rules.
+//
+// 1. Every user can reach only their own data, under users/{uid}/…; everything else is denied.
+// 2. Only the collections the app uses exist: workouts, routines, exercises, deadhangs.
+// 3. Every write is validated: allowed fields only, the right types and sane limits, so a
+//    modified app or a direct API call cannot store junk or huge documents.
+// 4. Writes the app never makes are denied (e.g. editing a finished workout).
+//
+// Publish: Firebase console → Firestore Database → Rules → paste this file → Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    // ---------- helpers ----------
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function data() {
+      return request.resource.data;
+    }
+
+    // On create: the document may contain only these fields.
+    function onlyFields(allowed) {
+      return data().keys().hasOnly(allowed);
+    }
+
+    // On update: only these fields may change (older fields already stored are left alone).
+    function onlyChanged(allowed) {
+      return data().diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    function isText(field, minLength, maxLength) {
+      return data()[field] is string
+        && data()[field].size() >= minLength
+        && data()[field].size() <= maxLength;
+    }
+
+    function optText(field, maxLength) {
+      return !(field in data()) || isText(field, 0, maxLength);
+    }
+
+    function isNumberIn(field, low, high) {
+      return (data()[field] is int || data()[field] is float)
+        && data()[field] >= low
+        && data()[field] <= high;
+    }
+
+    function optNumberIn(field, low, high) {
+      return !(field in data()) || isNumberIn(field, low, high);
+    }
+
+    function optTimestamp(field) {
+      return !(field in data()) || data()[field] is timestamp;
+    }
+
+    function exercisesOk() {
+      return data().exercises is list && data().exercises.size() <= 20;
+    }
+
+    function optExercisesOk() {
+      return !('exercises' in data()) || exercisesOk();
+    }
+
+    // ---------- users/{uid} ----------
+
+    match /users/{uid} {
+      // The app keeps nothing in the user document itself.
+      allow read, write: if false;
+
+      // Finished workouts: created when a live workout ends; read-only afterwards.
+      match /workouts/{workoutId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && onlyFields(['name', 'scheduledAt', 'durationMinutes', 'status', 'notes', 'updatedAt',
+                         'exercises', 'routineId', 'startedAt', 'finishedAt'])
+          && data().keys().hasAll(['name', 'scheduledAt', 'durationMinutes', 'exercises'])
+          && isText('name', 1, 80)
+          && data().scheduledAt is timestamp
+          && isNumberIn('durationMinutes', 1, 600)
+          && (!('status' in data()) || data().status in ['COMPLETED', 'PLANNED'])
+          && optText('notes', 500)
+          && optTimestamp('updatedAt')
+          && exercisesOk()
+          && optText('routineId', 128)
+          && optTimestamp('startedAt')
+          && optTimestamp('finishedAt');
+        allow update: if false;
+      }
+
+      // Routines ("antrenamentele mele"): created, edited, and marked as performed.
+      // name is not required on update: finishing a workout whose routine was deleted
+      // meanwhile only merges lastPerformedAt / timesPerformed.
+      match /routines/{routineId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && onlyFields(['name', 'exercises', 'updatedAt', 'lastPerformedAt', 'timesPerformed'])
+          && routineFieldsOk();
+        allow update: if isOwner(uid)
+          && onlyChanged(['name', 'exercises', 'updatedAt', 'lastPerformedAt', 'timesPerformed'])
+          && routineFieldsOk();
+
+        function routineFieldsOk() {
+          return (!('name' in data()) || isText('name', 1, 80))
+            && optExercisesOk()
+            && optTimestamp('updatedAt')
+            && optTimestamp('lastPerformedAt')
+            && optNumberIn('timesPerformed', 0, 100000);
+        }
+      }
+
+      // Custom exercises added to the library.
+      match /exercises/{exerciseId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && onlyFields(['name', 'category', 'createdAt'])
+          && isText('name', 1, 80)
+          && data().category in ['STRENGTH', 'GRIP', 'CARDIO', 'MOBILITY']
+          && optTimestamp('createdAt');
+        allow update: if false;
+      }
+
+      // Deadhang timer history.
+      match /deadhangs/{deadhangId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && onlyFields(['seconds', 'mode', 'performedAt'])
+          && isNumberIn('seconds', 1, 86400)
+          && data().mode in ['COUNTDOWN', 'COUNT_UP']
+          && data().performedAt is timestamp;
+        allow update: if false;
+      }
     }
   }
 }
