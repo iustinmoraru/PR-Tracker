@@ -50,7 +50,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,7 +75,6 @@ import com.iustinmoraru.prtracker.ui.components.IconSquareButton
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
-import kotlinx.coroutines.launch
 
 /** Used until the bottom bar has been measured on the first frame. */
 private val DEFAULT_BOTTOM_BAR_HEIGHT = 110.dp
@@ -102,12 +100,15 @@ fun MainScreen(
     onDeleteRoutine: (Routine) -> Unit,
     onSignOut: () -> Unit,
     onMessageShown: () -> Unit,
+    onNotificationsRead: () -> Unit,
+    onClearNotifications: () -> Unit,
     timerContent: @Composable (bottomPadding: Dp) -> Unit,
 ) {
     val colors = PrTheme.colors
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var pendingRoutineDelete by remember { mutableStateOf<Routine?>(null) }
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
     // Routine the user wants to start while another workout is still in progress.
     var pendingStart by remember { mutableStateOf<Routine?>(null) }
     val startRoutine: (Routine) -> Unit = { routine ->
@@ -117,7 +118,6 @@ fun MainScreen(
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
     // The bottom bar is laid out *below* the tab content (not drawn over it), so nothing
@@ -144,16 +144,8 @@ fun MainScreen(
                 onNewRoutine = navigation.newRoutine,
                 onAbout = { showAbout = true },
                 onSignOut = { confirmSignOut = true },
-                onNotifications = {
-                    val remaining = state.dashboard.remainingForGoal
-                    val text = if (remaining == 0) {
-                        context.getString(R.string.main_goal_reached)
-                    } else {
-                        context.resources.getQuantityString(R.plurals.main_goal_remaining, remaining, remaining)
-                    }
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    scope.launch { snackbarHostState.showSnackbar(text) }
-                },
+                hasUnreadNotifications = state.hasUnreadNotifications,
+                onNotifications = { showNotifications = true },
             )
             AnimatedContent(
                 targetState = tab,
@@ -217,6 +209,15 @@ fun MainScreen(
     }
 
     val activeSession = state.activeSession
+    if (showNotifications) {
+        NotificationsSheet(
+            notifications = state.notifications,
+            remainingForGoal = state.dashboard.remainingForGoal,
+            onMarkRead = onNotificationsRead,
+            onClear = onClearNotifications,
+            onDismiss = { showNotifications = false },
+        )
+    }
     if (activeSession != null) pendingStart?.let { routine ->
         AlertDialog(
             onDismissRequest = { pendingStart = null },
@@ -280,6 +281,7 @@ private fun MainTopBar(
     onNewRoutine: () -> Unit,
     onAbout: () -> Unit,
     onSignOut: () -> Unit,
+    hasUnreadNotifications: Boolean,
     onNotifications: () -> Unit,
 ) {
     val colors = PrTheme.colors
@@ -318,7 +320,7 @@ private fun MainTopBar(
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.brand_title), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
         }
-        IconSquareButton(Icons.Rounded.Notifications, stringResource(R.string.cd_notifications), onNotifications, badge = true)
+        IconSquareButton(Icons.Rounded.Notifications, stringResource(R.string.cd_notifications), onNotifications, badge = hasUnreadNotifications)
     }
 }
 

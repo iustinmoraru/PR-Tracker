@@ -78,6 +78,8 @@ class MainActivity : ThemedActivity() {
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onSignOut = ::signOut,
                 onMessageShown = viewModel::onMessageShown,
+                onNotificationsRead = viewModel::markNotificationsRead,
+                onClearNotifications = viewModel::clearNotifications,
                 timerContent = { bottomPadding ->
                     val timerState by timerViewModel.uiState.collectAsStateWithLifecycle()
                     TimerTab(

@@ -77,6 +77,13 @@
     <string name="nav_profile">Profil</string>
     <string name="cd_open_menu">Deschide meniul</string>
     <string name="cd_notifications">Notificări</string>
+    <string name="notifications_eyebrow">Primite pe acest telefon</string>
+    <string name="notifications_clear">Șterge tot</string>
+    <string name="notifications_empty">Nicio notificare deocamdată.</string>
+    <string name="notifications_just_now">acum</string>
+    <string name="notifications_minutes_ago">acum %1$d min</string>
+    <string name="notifications_today">azi, %1$s</string>
+    <string name="notifications_yesterday">ieri, %1$s</string>
     <string name="menu_new_routine">Antrenament nou</string>
     <string name="main_goal_reached">Ai atins obiectivul săptămânii. Bravo! 🎉</string>
     <string name="main_delete_routine_title">Ștergi antrenamentul?</string>

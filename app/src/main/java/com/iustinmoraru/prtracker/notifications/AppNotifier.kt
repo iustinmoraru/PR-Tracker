@@ -15,14 +15,20 @@ import androidx.core.content.ContextCompat
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.ui.auth.LoginActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
- * Posts the app's system notifications (the end of the deadhang timer).
- * Nothing is shown when the user disabled notifications in Settings or denied the permission.
+ * Posts the app's system notifications (the end of the deadhang timer) and records each one
+ * in [NotificationLog], so it can be read again from the bell.
+ * Nothing is shown or recorded when the user disabled notifications in Settings; without the
+ * system permission it is only recorded.
  */
 class AppNotifier(
     private val context: Context,
     private val settings: SettingsRepository,
+    private val log: NotificationLog,
+    private val scope: CoroutineScope,
 ) {
 
     /** Creates the notification channels (required on Android 8+). Safe to call repeatedly. */
@@ -42,6 +48,7 @@ class AppNotifier(
     fun notifyTimerFinished(seconds: Int) {
         post(
             id = NOTIFICATION_TIMER,
+            kind = NotificationKind.TIMER,
             channel = CHANNEL_TIMER,
             title = context.getString(R.string.notification_timer_title),
             text = context.getString(R.string.notification_timer_text, seconds),
@@ -53,8 +60,10 @@ class AppNotifier(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission") // checked by hasPermission() above
-    private fun post(id: Int, channel: String, title: String, text: String) {
-        if (!settings.notificationsEnabled.value || !hasPermission()) return
+    private fun post(id: Int, kind: NotificationKind, channel: String, title: String, text: String) {
+        if (!settings.notificationsEnabled.value) return
+        scope.launch { log.add(kind, title, text) }
+        if (!hasPermission()) return
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
 

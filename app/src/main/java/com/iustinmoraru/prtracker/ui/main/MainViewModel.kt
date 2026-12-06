@@ -16,6 +16,8 @@ import com.iustinmoraru.prtracker.data.settings.SettingsRepository
 import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutRepository
 import com.iustinmoraru.prtracker.domain.stats.WorkoutStats
+import com.iustinmoraru.prtracker.notifications.AppNotification
+import com.iustinmoraru.prtracker.notifications.NotificationLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,7 +62,11 @@ data class MainUiState(
     val signedOut: Boolean = false,
     /** Workout started but not finished yet (kept on the device), shown as "Continuă" on Home. */
     val activeSession: ActiveSession? = null,
-)
+    /** Notifications received, newest first (the bell's list). */
+    val notifications: List<AppNotification> = emptyList(),
+) {
+    val hasUnreadNotifications: Boolean get() = notifications.any { !it.read }
+}
 
 /** State holder for [MainActivity] and its tabs (Home, Progress, Timer, Profile). */
 class MainViewModel(
@@ -69,12 +75,18 @@ class MainViewModel(
     private val routineRepository: RoutineRepository,
     settingsRepository: SettingsRepository,
     private val sessionStore: ActiveSessionStore,
+    private val notificationLog: NotificationLog,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState(user = authRepository.currentUser))
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            notificationLog.notifications
+                .catch { emit(emptyList()) }
+                .collect { list -> _uiState.update { it.copy(notifications = list) } }
+        }
         viewModelScope.launch {
             combine(workoutRepository.observeWorkouts(), settingsRepository.weeklyGoal) { workouts, goal -> workouts to goal }
                 .catch { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
@@ -126,7 +138,19 @@ class MainViewModel(
 
     fun onMessageShown() = _uiState.update { it.copy(message = null) }
 
+    /** The notifications list was opened. */
+    fun markNotificationsRead() {
+        if (!_uiState.value.hasUnreadNotifications) return
+        viewModelScope.launch { notificationLog.markAllRead() }
+    }
+
+    fun clearNotifications() {
+        viewModelScope.launch { notificationLog.clear() }
+    }
+
     fun signOut() {
+        // The list lives on the device: the next account must not see it.
+        viewModelScope.launch { notificationLog.clear() }
         authRepository.signOut()
         _uiState.update { it.copy(signedOut = true) }
     }
@@ -141,6 +165,7 @@ class MainViewModel(
                     routineRepository = app.container.routineRepository,
                     settingsRepository = app.container.settingsRepository,
                     sessionStore = app.container.activeSessionStore,
+                    notificationLog = app.container.notificationLog,
                 )
             }
         }

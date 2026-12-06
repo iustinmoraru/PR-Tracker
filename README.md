@@ -15,6 +15,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 - **Acasă**: rutinele tale (butonul verde = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
 - **Istoric**: ultimele 5 antrenamente, cu „Arată mai multe” pentru rest; tap deschide detaliile (doar citire), de unde se pot șterge sau salva ca rutină.
 - **Progres pe luni**: comuți între luni cu săgețile (înapoi până la primul antrenament). Pentru luna aleasă vezi antrenamentele finalizate din obiectivul lunii (obiectivul săptămânal × săptămânile lunii) și diferența față de luna dinainte, timpul total, durata medie și seriile, un calendar al lunii cu zilele de antrenament încercuite în culoarea aplicației și lista antrenamentelor.
+- **Notificări**: clopoțelul deschide lista notificărilor primite (păstrate pe telefon, maxim 50, cu „Șterge tot”), plus stadiul obiectivului săptămânal; punctul roșu apare doar când există notificări necitite.
 - **Deadhang timer**: descrescător (30–90 s) sau crescător, cu pornire întârziată (3/5/10 s), pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație, notificare și **istoric** (cel mai lung deadhang, lista recentă).
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
 - Funcționează și **offline** (cache Firestore), cu sincronizare automată.
@@ -61,7 +62,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
 ├── domain/                  # logică pură Kotlin, testată unitar
 │   ├── stats/               # rezumatul pe lună, obiectivul lunar, serii de săptămâni
 │   └── validation/          # validări pentru autentificare și antrenamente
-├── notifications/           # AppNotifier (canale + notificări)
+├── notifications/           # AppNotifier (canale + notificări) și NotificationLog (lista de sub clopoțel)
 ├── sensors/                 # ShakeDetector (accelerometru)
 └── ui/                      # activități, ecrane Compose, ViewModel-uri
     ├── auth/                # LoginActivity (Google + email/parolă)
