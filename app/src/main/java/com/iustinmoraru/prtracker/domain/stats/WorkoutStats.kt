@@ -5,19 +5,22 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.roundToInt
 
-/** Everything the Progress tab shows for one Monday–Sunday week. */
-data class WeekSummary(
-    val weekStart: LocalDate,
-    /** Completed workouts of the week, newest first. */
+/** Everything the Progress tab shows for one calendar month. */
+data class MonthSummary(
+    val month: YearMonth,
+    /** Completed workouts of the month, newest first. */
     val completed: List<Workout>,
-    /** Minutes trained on each day, Monday (index 0) to Sunday (index 6). */
-    val minutesPerDay: List<Int>,
+    /** Days of the month (1..31) with at least one completed workout. */
+    val workoutDays: Set<Int>,
 ) {
-    val weekEnd: LocalDate get() = weekStart.plusDays(6)
     val completedCount: Int get() = completed.size
-    val totalMinutes: Int get() = minutesPerDay.sum()
-    val activeDays: Int get() = minutesPerDay.count { it > 0 }
+    val totalMinutes: Int get() = completed.sumOf { it.durationMinutes }
+
+    /** Average duration of a workout, rounded; 0 when there is none. */
+    val averageMinutes: Int get() = if (completed.isEmpty()) 0 else (totalMinutes.toDouble() / completed.size).roundToInt()
+
     /** Strength and grip sets (cardio has no sets). */
     val totalSets: Int get() = completed.sumOf { workout -> workout.exercises.filterNot { it.isCardio }.sumOf { it.sets } }
 }
@@ -58,21 +61,24 @@ object WorkoutStats {
     fun completedInMonth(workouts: List<Workout>, month: YearMonth): Int =
         workouts.count { it.isCompleted && YearMonth.from(it.date) == month }
 
-    /** Summary of the week that starts on [weekStart] (a Monday). */
-    fun weekSummary(workouts: List<Workout>, weekStart: LocalDate): WeekSummary {
-        val monday = startOfWeek(weekStart)
-        val inWeek = workouts.filter { it.isCompleted && !it.date.isBefore(monday) && !it.date.isAfter(monday.plusDays(6)) }
-        return WeekSummary(
-            weekStart = monday,
-            completed = inWeek.sortedWith(compareByDescending<Workout> { it.date }.thenByDescending { it.startedAt }),
-            minutesPerDay = (0..6).map { offset ->
-                val day = monday.plusDays(offset.toLong())
-                inWeek.filter { it.date == day }.sumOf { it.durationMinutes }
-            },
+    /** Summary of [month]: completed workouts, the days trained on, minutes and sets. */
+    fun monthSummary(workouts: List<Workout>, month: YearMonth): MonthSummary {
+        val inMonth = workouts.filter { it.isCompleted && YearMonth.from(it.date) == month }
+        return MonthSummary(
+            month = month,
+            completed = inMonth.sortedWith(compareByDescending<Workout> { it.date }.thenByDescending { it.startedAt }),
+            workoutDays = inMonth.map { it.date.dayOfMonth }.toSet(),
         )
     }
 
-    /** Monday of the week of the oldest completed workout (how far back Progress can go). */
-    fun firstWeek(workouts: List<Workout>): LocalDate? =
-        workouts.filter { it.isCompleted }.minOfOrNull { it.date }?.let(::startOfWeek)
+    /**
+     * Workouts expected in [month] for a goal of [weeklyGoal] per week, e.g. 3 per week in a
+     * 31-day month gives 13.
+     */
+    fun monthlyGoal(weeklyGoal: Int, month: YearMonth): Int =
+        (weeklyGoal * month.lengthOfMonth() / 7.0).roundToInt().coerceAtLeast(1)
+
+    /** Month of the oldest completed workout (how far back Progress can go). */
+    fun firstMonth(workouts: List<Workout>): YearMonth? =
+        workouts.filter { it.isCompleted }.minOfOrNull { it.date }?.let(YearMonth::from)
 }

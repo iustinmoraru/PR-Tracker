@@ -57,7 +57,7 @@ import com.iustinmoraru.prtracker.ui.theme.OnViolet
 import com.iustinmoraru.prtracker.ui.theme.PrTheme
 import com.iustinmoraru.prtracker.ui.theme.Violet
 import com.iustinmoraru.prtracker.ui.routine.RoutineCard
-import com.iustinmoraru.prtracker.ui.workout.WorkoutCard
+import com.iustinmoraru.prtracker.ui.workout.WorkoutHistoryList
 
 /** Actions available on a workout of the history (read-only: tap to see the details). */
 data class WorkoutActions(
@@ -177,7 +177,7 @@ fun HomeTab(
             title = stringResource(R.string.home_history_title),
         )
         Spacer(Modifier.height(14.dp))
-        WorkoutList(dashboard.history, workoutActions)
+        WorkoutHistoryList(dashboard.history, onOpen = workoutActions.open)
     }
 }
 
@@ -238,44 +238,6 @@ private fun EmptyRoutinesCard(onCreate: () -> Unit) {
         Icon(Icons.Rounded.Add, contentDescription = null, tint = colors.textSecondary)
     }
 }
-
-/**
- * The workout history: the 5 most recent workouts, then "Arată mai multe" reveals the rest.
- * Tapping a workout opens its details; there is no editing from here.
- */
-@Composable
-private fun WorkoutList(workouts: List<Workout>, actions: WorkoutActions) {
-    val colors = PrTheme.colors
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val visible = if (expanded) workouts else workouts.take(HISTORY_PREVIEW)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        visible.forEach { workout ->
-            WorkoutCard(workout = workout, onClick = { actions.open(workout) })
-        }
-        if (workouts.size > HISTORY_PREVIEW) {
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(
-                    text = if (expanded) {
-                        stringResource(R.string.home_history_show_less)
-                    } else {
-                        stringResource(R.string.home_history_show_more, workouts.size - HISTORY_PREVIEW)
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.accentText,
-                )
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = colors.accentText,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
-        }
-    }
-}
-
-/** Workouts shown in the history before "Arată mai multe". */
-private const val HISTORY_PREVIEW = 5
 
 @Composable
 private fun MetricCard(modifier: Modifier, iconTile: @Composable () -> Unit, value: String, label: String) {

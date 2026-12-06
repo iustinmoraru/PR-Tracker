@@ -85,39 +85,50 @@ class WorkoutStatsTest {
     }
 
     @Test
-    fun `week summary counts only completed workouts of that week`() {
-        val monday = LocalDate.of(2026, 11, 23)
+    fun `month summary counts only completed workouts of that month`() {
         val workouts = listOf(
-            workout("mon", monday, bench(50.0)),
-            workout("wed", monday.plusDays(2), bench(55.0)),
-            workout("planned", monday.plusDays(3), bench(55.0), done = false),
-            workout("before", monday.minusDays(1), bench(50.0)),
-            workout("after", monday.plusDays(7), bench(50.0)),
+            workout("a", LocalDate.of(2026, 11, 3), bench(50.0)),
+            workout("b", LocalDate.of(2026, 11, 3), bench(55.0)),
+            workout("c", LocalDate.of(2026, 11, 20), bench(55.0)),
+            workout("planned", LocalDate.of(2026, 11, 21), bench(55.0), done = false),
+            workout("october", LocalDate.of(2026, 10, 31), bench(50.0)),
         )
-        val summary = WorkoutStats.weekSummary(workouts, today)
-        assertEquals(monday, summary.weekStart)
-        assertEquals(listOf("wed", "mon"), summary.completed.map { it.id })
-        assertEquals(listOf(50, 0, 50, 0, 0, 0, 0), summary.minutesPerDay)
-        assertEquals(100, summary.totalMinutes)
-        assertEquals(2, summary.activeDays)
-        assertEquals(8, summary.totalSets)
+        val summary = WorkoutStats.monthSummary(workouts, YearMonth.of(2026, 11))
+        assertEquals(listOf("c", "a", "b").toSet(), summary.completed.map { it.id }.toSet())
+        assertEquals("c", summary.completed.first().id)
+        assertEquals(setOf(3, 20), summary.workoutDays)
+        assertEquals(150, summary.totalMinutes)
+        assertEquals(50, summary.averageMinutes)
+        assertEquals(12, summary.totalSets)
     }
 
     @Test
-    fun `cardio does not count towards the sets of the week`() {
+    fun `average of an empty month is zero`() {
+        assertEquals(0, WorkoutStats.monthSummary(emptyList(), YearMonth.of(2026, 11)).averageMinutes)
+    }
+
+    @Test
+    fun `cardio does not count towards the sets of the month`() {
         val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
         val workouts = listOf(workout("1", today, bench(50.0), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)))
-        assertEquals(4, WorkoutStats.weekSummary(workouts, today).totalSets)
+        assertEquals(4, WorkoutStats.monthSummary(workouts, YearMonth.from(today)).totalSets)
     }
 
     @Test
-    fun `first week is the Monday of the oldest completed workout`() {
+    fun `monthly goal follows the weekly goal and the length of the month`() {
+        assertEquals(13, WorkoutStats.monthlyGoal(3, YearMonth.of(2026, 12)))
+        assertEquals(12, WorkoutStats.monthlyGoal(3, YearMonth.of(2027, 2)))
+        assertEquals(4, WorkoutStats.monthlyGoal(1, YearMonth.of(2026, 11)))
+    }
+
+    @Test
+    fun `first month is the month of the oldest completed workout`() {
         val workouts = listOf(
-            workout("1", LocalDate.of(2026, 11, 12), bench(50.0)),
-            workout("2", LocalDate.of(2026, 11, 4), bench(50.0), done = false),
+            workout("1", LocalDate.of(2026, 9, 12), bench(50.0)),
+            workout("2", LocalDate.of(2026, 8, 4), bench(50.0), done = false),
             workout("3", LocalDate.of(2026, 11, 25), bench(50.0)),
         )
-        assertEquals(LocalDate.of(2026, 11, 9), WorkoutStats.firstWeek(workouts))
-        assertEquals(null, WorkoutStats.firstWeek(emptyList()))
+        assertEquals(YearMonth.of(2026, 9), WorkoutStats.firstMonth(workouts))
+        assertEquals(null, WorkoutStats.firstMonth(emptyList()))
     }
 }

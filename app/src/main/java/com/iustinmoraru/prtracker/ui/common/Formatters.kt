@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringArrayResource
 import com.iustinmoraru.prtracker.R
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 /** Number formatting with Romanian conventions (decimal comma). */
@@ -13,6 +14,14 @@ object Format {
     /** 60.0 → "60", 62.5 → "62,5". */
     fun weight(kg: Double): String =
         if (kg % 1.0 == 0.0) kg.toLong().toString() else String.format(romanian, "%.1f", kg)
+
+    /** Training time: "45 min", "4h", "5h 30m" (short enough for a small card). */
+    fun duration(minutes: Int): String {
+        if (minutes < 60) return "$minutes min"
+        val hours = minutes / 60
+        val rest = minutes % 60
+        return if (rest == 0) "${hours}h" else "${hours}h ${rest}m"
+    }
 
     /** Stopwatch time: "1:02:03" for an hour or more, otherwise "02:03". */
     fun elapsed(millis: Long): String {
@@ -37,6 +46,11 @@ fun dateLong(date: LocalDate): String =
 @Composable
 fun dateShort(date: LocalDate): String =
     "${date.dayOfMonth} ${stringArrayResource(R.array.months_short)[date.monthValue - 1]}"
+
+/** "Decembrie 2026". */
+@Composable
+fun monthTitle(month: YearMonth): String =
+    stringArrayResource(R.array.months_full)[month.monthValue - 1].replaceFirstChar { it.uppercase() } + " ${month.year}"
 
 /** "23–29 NOI" for the week starting at [monday]. */
 @Composable

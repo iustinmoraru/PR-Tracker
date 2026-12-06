@@ -14,7 +14,7 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
   - La **Finalizează**, antrenamentul (cu ora de început și de final și legătura cu rutina) și actualizarea rutinei se scriu **atomic**, într-un singur `WriteBatch` Firestore; opțional, rutina păstrează seriile de azi pentru data viitoare.
 - **Acasă**: rutinele tale (butonul verde = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
 - **Istoric**: ultimele 5 antrenamente, cu „Arată mai multe” pentru rest; tap deschide detaliile (doar citire), de unde se pot șterge sau salva ca rutină.
-- **Progres pe săptămâni**: comuți între săptămâni cu săgețile (înapoi până la primul antrenament). Pentru săptămâna aleasă vezi antrenamentele finalizate față de obiectiv și de săptămâna dinainte, minutele, seriile, zilele active, minutele pe fiecare zi (grafic) și lista antrenamentelor finalizate.
+- **Progres pe luni**: comuți între luni cu săgețile (înapoi până la primul antrenament). Pentru luna aleasă vezi antrenamentele finalizate din obiectivul lunii (obiectivul săptămânal × săptămânile lunii) și diferența față de luna dinainte, timpul total, durata medie și seriile, un calendar al lunii cu zilele de antrenament încercuite în culoarea aplicației și lista antrenamentelor.
 - **Deadhang timer**: descrescător (30–90 s) sau crescător, cu pornire întârziată (3/5/10 s), pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație, notificare și **istoric** (cel mai lung deadhang, lista recentă).
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
 - Funcționează și **offline** (cache Firestore), cu sincronizare automată.
@@ -59,7 +59,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
 │   ├── settings/            # SettingsRepository (temă, notificări, obiectiv)
 │   └── workout/             # antrenamente + WorkoutRepository (Firestore)
 ├── domain/                  # logică pură Kotlin, testată unitar
-│   ├── stats/               # rezumatul pe săptămână, serii de săptămâni, statistici lunare
+│   ├── stats/               # rezumatul pe lună, obiectivul lunar, serii de săptămâni
 │   └── validation/          # validări pentru autentificare și antrenamente
 ├── notifications/           # AppNotifier (canale + notificări)
 ├── sensors/                 # ShakeDetector (accelerometru)

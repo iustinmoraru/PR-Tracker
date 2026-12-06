@@ -108,23 +108,22 @@
     <string name="progress_eyebrow">Analiză personală</string>
     <string name="progress_title">Progresul tău</string>
     <string name="progress_completed_workouts">Antrenamente finalizate</string>
-    <string name="progress_minutes">minute</string>
     <string name="progress_consistency">Consistență</string>
-    <string name="progress_minutes_per_day">Minute pe zi</string>
     <string name="progress_sets">serii</string>
-    <string name="progress_active_days">zile active</string>
-    <string name="progress_this_week">Săptămâna aceasta</string>
-    <string name="progress_last_week">Săptămâna trecută</string>
-    <string name="progress_previous_week">Săptămâna anterioară</string>
-    <string name="progress_next_week">Săptămâna următoare</string>
     <string name="progress_goal_suffix">din %1$d</string>
-    <string name="progress_vs_previous_more">+%1$d față de săptămâna dinainte</string>
-    <string name="progress_vs_previous_less">−%1$d față de săptămâna dinainte</string>
-    <string name="progress_vs_previous_same">La fel ca săptămâna dinainte</string>
-    <string name="progress_week_list_title">Săptămâna %1$s</string>
-    <string name="progress_empty_current_week">Niciun antrenament finalizat încă săptămâna aceasta. Pornește unul din Acasă.</string>
-    <string name="progress_empty_week">Niciun antrenament finalizat în această săptămână.</string>
-    <string name="cd_chart_week">Grafic: %1$d minute de antrenament în săptămâna aleasă</string>
+    <string name="progress_vs_previous_more">+%1$d față de luna dinainte</string>
+    <string name="progress_vs_previous_less">−%1$d față de luna dinainte</string>
+    <string name="progress_vs_previous_same">La fel ca luna dinainte</string>
+    <string name="progress_total_time">timp total</string>
+    <string name="progress_average_time">medie / antr.</string>
+    <string name="progress_calendar_title">Zilele cu antrenament</string>
+    <string name="progress_this_month">Luna aceasta</string>
+    <string name="progress_last_month">Luna trecută</string>
+    <string name="progress_previous_month">Luna anterioară</string>
+    <string name="progress_next_month">Luna următoare</string>
+    <string name="progress_empty_current_month">Niciun antrenament finalizat încă luna aceasta. Pornește unul din Acasă.</string>
+    <string name="progress_empty_month">Niciun antrenament finalizat în această lună.</string>
+    <string name="cd_month_calendar">Calendarul lunii: %1$d zile cu antrenament, marcate cu cerc</string>
 
     <string name="profile_google_account">Cont Google</string>
     <string name="profile_email_account">Cont cu email și parolă</string>
@@ -290,10 +289,15 @@
     <string name="settings_section_about">Despre</string>
     <string name="settings_version">Versiunea %1$s</string>
 
-    <plurals name="progress_weeks_ago">
-        <item quantity="one">Acum %1$d săptămână</item>
-        <item quantity="few">Acum %1$d săptămâni</item>
-        <item quantity="other">Acum %1$d de săptămâni</item>
+    <plurals name="progress_days">
+        <item quantity="one">%1$d zi</item>
+        <item quantity="few">%1$d zile</item>
+        <item quantity="other">%1$d de zile</item>
+    </plurals>
+    <plurals name="progress_months_ago">
+        <item quantity="one">Acum %1$d lună</item>
+        <item quantity="few">Acum %1$d luni</item>
+        <item quantity="other">Acum %1$d de luni</item>
     </plurals>
     <plurals name="session_idle_notice">
         <item quantity="one">Antrenamentul a stat neatins %1$d oră: cronometrul s-a oprit la ultima ta activitate și continuă de acolo.</item>
