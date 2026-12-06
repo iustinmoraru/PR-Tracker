@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
-import com.iustinmoraru.prtracker.ui.editor.WorkoutEditorActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 
 /** Details of a single workout: duration, exercises with the reps of every set, PR badges. */
@@ -37,7 +36,6 @@ class WorkoutDetailActivity : ThemedActivity() {
             WorkoutDetailScreen(
                 state = state,
                 onBack = ::finish,
-                onEdit = { id -> startActivity(WorkoutEditorActivity.intent(this, id)) },
                 onSaveAsRoutine = { id -> startActivity(RoutineEditorActivity.fromWorkout(this, id)) },
                 onDelete = viewModel::delete,
                 onMessageShown = viewModel::onMessageShown,

@@ -1,9 +1,8 @@
 package com.iustinmoraru.prtracker.ui.workout
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,17 +43,14 @@ import com.iustinmoraru.prtracker.ui.theme.PrTheme
  * Workout row from the design: coloured accent bar, date tile, name, "Făcut" pill and meta.
  * A tap opens the details; a long press opens the context menu (handled by the caller).
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutCard(
     workout: Workout,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = PrTheme.colors
     val shape = RoundedCornerShape(20.dp)
-    val longClickLabel = stringResource(R.string.cd_workout_options)
 
     Row(
         modifier = modifier
@@ -62,7 +59,7 @@ fun WorkoutCard(
             .clip(shape)
             .background(colors.card)
             .border(1.dp, colors.border, shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = longClickLabel),
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(
             Modifier

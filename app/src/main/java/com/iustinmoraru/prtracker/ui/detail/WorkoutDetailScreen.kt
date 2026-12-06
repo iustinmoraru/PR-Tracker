@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,7 +53,6 @@ import com.iustinmoraru.prtracker.ui.components.IconSquareButton
 import com.iustinmoraru.prtracker.ui.components.IconTile
 import com.iustinmoraru.prtracker.ui.components.PrCard
 import com.iustinmoraru.prtracker.ui.components.ScreenHeader
-import com.iustinmoraru.prtracker.ui.components.SecondaryButton
 import com.iustinmoraru.prtracker.ui.editor.exerciseSummary
 import com.iustinmoraru.prtracker.ui.theme.Lime
 import com.iustinmoraru.prtracker.ui.theme.OnLime
@@ -66,7 +64,6 @@ import com.iustinmoraru.prtracker.ui.workout.style
 fun WorkoutDetailScreen(
     state: DetailUiState,
     onBack: () -> Unit,
-    onEdit: (String) -> Unit,
     onSaveAsRoutine: (String) -> Unit,
     onDelete: () -> Unit,
     onMessageShown: () -> Unit,
@@ -101,14 +98,6 @@ fun WorkoutDetailScreen(
                             IconSquareButton(Icons.Rounded.MoreVert, stringResource(R.string.cd_more_options), { menuOpen = true })
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_edit)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                                    onClick = {
-                                        menuOpen = false
-                                        onEdit(workout.id)
-                                    },
-                                )
-                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.detail_save_as_routine)) },
                                     leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, contentDescription = null) },
                                     onClick = {
@@ -138,10 +127,7 @@ fun WorkoutDetailScreen(
                     Spacer(Modifier.height(20.dp))
                     ErrorMessage(stringResource(R.string.editor_load_failed))
                 }
-                else -> WorkoutContent(
-                    workout = workout,
-                    onEdit = { onEdit(workout.id) },
-                )
+                else -> WorkoutContent(workout)
             }
         }
 
@@ -169,7 +155,7 @@ fun WorkoutDetailScreen(
 
 private val clockFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-/** "18:05 – 19:12" for workouts done live; null for older or hand-edited entries. */
+/** "18:05 – 19:12" for workouts done live; null for older entries. */
 @Composable
 private fun timeRange(workout: Workout): String? {
     val start = workout.startedAt ?: return null
@@ -178,10 +164,7 @@ private fun timeRange(workout: Workout): String? {
 }
 
 @Composable
-private fun WorkoutContent(
-    workout: Workout,
-    onEdit: () -> Unit,
-) {
+private fun WorkoutContent(workout: Workout) {
     val colors = PrTheme.colors
 
     Spacer(Modifier.height(16.dp))
@@ -236,13 +219,6 @@ private fun WorkoutContent(
         }
     }
 
-    Spacer(Modifier.height(24.dp))
-    SecondaryButton(
-        text = stringResource(R.string.detail_edit),
-        onClick = onEdit,
-        leadingIcon = Icons.Rounded.Edit,
-        modifier = Modifier.fillMaxWidth(),
-    )
     Spacer(Modifier.height(80.dp))
 }
 

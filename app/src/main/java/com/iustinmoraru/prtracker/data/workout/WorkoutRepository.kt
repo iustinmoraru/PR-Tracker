@@ -6,8 +6,10 @@ import kotlinx.coroutines.flow.Flow
 enum class SaveResult { SYNCED, PENDING_SYNC }
 
 /**
- * Access to the signed-in user's workouts. The interface keeps the UI independent of
- * Firestore, so the storage can be swapped or faked in tests.
+ * Read access to the signed-in user's workout history (plus deleting one). Workouts are
+ * created only when a live session is finished, see
+ * [com.iustinmoraru.prtracker.data.session.WorkoutSessionRepository]. The interface keeps the
+ * UI independent of Firestore, so the storage can be swapped or faked in tests.
  */
 interface WorkoutRepository {
 
@@ -16,11 +18,6 @@ interface WorkoutRepository {
 
     /** A single workout (null if it was deleted); updates live. */
     fun observeWorkout(id: String): Flow<Workout?>
-
-    /** Creates the workout when [Workout.id] is blank, otherwise overwrites it. Returns the id. */
-    suspend fun save(workout: Workout): Result<Pair<String, SaveResult>>
-
-    suspend fun setStatus(id: String, status: WorkoutStatus): Result<SaveResult>
 
     suspend fun delete(id: String): Result<SaveResult>
 }

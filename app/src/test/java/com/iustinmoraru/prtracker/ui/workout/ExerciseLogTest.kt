@@ -56,11 +56,4 @@ class ExerciseLogTest {
         assertEquals("62,5", log.withWeight(0, "6a2,5,").sets[0].weight)
         assertEquals("60", log.withWeight(0, "999").sets[0].weight)
     }
-
-    @Test
-    fun `older workouts without per-set data repeat sets times reps`() {
-        val legacy = bench.copy(sets = 2, reps = 8)
-        val log = ExerciseLog.fromPerformed(legacy)
-        assertEquals(listOf(SetInput("60", "8"), SetInput("60", "8")), log.sets)
-    }
 }

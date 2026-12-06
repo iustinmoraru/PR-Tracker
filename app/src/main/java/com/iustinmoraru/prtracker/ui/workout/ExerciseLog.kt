@@ -17,7 +17,7 @@ data class SetInput(val weight: String = "", val reps: String = "") {
 }
 
 /**
- * Editable log of one exercise, used both in the live workout and when editing a past workout.
+ * Editable log of one exercise during a live workout.
  *
  * - Strength / grip: one [SetInput] per set, each with its own weight and repetitions.
  *   An empty weight means "same as the set above" (or the target weight for the first set).
@@ -135,23 +135,6 @@ data class ExerciseLog(
             val sets = draft.sets.map { SetInput(weight = it.weight, reps = it.reps) }
             if (sets.isEmpty()) return empty(exercise)
             return ExerciseLog(exercise, sets, minutes = draft.minutes, distance = draft.distance)
-        }
-
-        /** Pre-filled from a saved workout (older workouts repeat the same reps for every set). */
-        fun fromPerformed(exercise: Exercise): ExerciseLog {
-            if (exercise.isCardio) {
-                return ExerciseLog(
-                    exercise = exercise,
-                    sets = listOf(SetInput()),
-                    minutes = exercise.durationMinutes.takeIf { it > 0 }?.toString().orEmpty(),
-                    distance = exercise.distanceKm.takeIf { it > 0 }?.let(Format::weight).orEmpty(),
-                )
-            }
-            val entries = exercise.setEntries.ifEmpty {
-                List(exercise.sets.coerceAtLeast(1)) { SetEntry(exercise.reps, exercise.weightKg) }
-            }
-            val sets = entries.map { SetInput(weight = weightText(it.weightKg), reps = if (it.reps > 0) it.reps.toString() else "") }
-            return ExerciseLog(exercise, sets)
         }
 
         /** 0 kg (bodyweight) stays empty so the field shows its placeholder. */

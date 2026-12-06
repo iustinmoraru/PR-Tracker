@@ -28,7 +28,6 @@ import java.time.YearMonth
 
 /** Snackbar messages for the main screen. */
 sealed interface MainMessage {
-    data class Deleted(val name: String) : MainMessage
     data class RoutineDeleted(val name: String) : MainMessage
     data object ActionFailed : MainMessage
 }
@@ -111,14 +110,6 @@ class MainViewModel(
             streakWeeks = WorkoutStats.weekStreak(workouts, today),
             completedThisMonth = WorkoutStats.completedInMonth(workouts, YearMonth.from(today)),
         )
-    }
-
-    fun delete(workout: Workout) {
-        viewModelScope.launch {
-            workoutRepository.delete(workout.id)
-                .onSuccess { _uiState.update { it.copy(message = MainMessage.Deleted(workout.name)) } }
-                .onFailure { _uiState.update { it.copy(message = MainMessage.ActionFailed) } }
-        }
     }
 
     fun deleteRoutine(routine: Routine) {

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,11 +59,9 @@ import com.iustinmoraru.prtracker.ui.theme.Violet
 import com.iustinmoraru.prtracker.ui.routine.RoutineCard
 import com.iustinmoraru.prtracker.ui.workout.WorkoutCard
 
-/** Actions available on a workout from its long-press context menu. */
+/** Actions available on a workout of the history (read-only: tap to see the details). */
 data class WorkoutActions(
     val open: (Workout) -> Unit,
-    val edit: (Workout) -> Unit,
-    val delete: (Workout) -> Unit,
 )
 
 /** Actions available on a routine (tap = start, long press = this menu). */
@@ -242,50 +239,43 @@ private fun EmptyRoutinesCard(onCreate: () -> Unit) {
     }
 }
 
-/** Workout cards, each with its own long-press context menu. */
+/**
+ * The workout history: the 5 most recent workouts, then "Arată mai multe" reveals the rest.
+ * Tapping a workout opens its details; there is no editing from here.
+ */
 @Composable
 private fun WorkoutList(workouts: List<Workout>, actions: WorkoutActions) {
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val colors = PrTheme.colors
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val visible = if (expanded) workouts else workouts.take(HISTORY_PREVIEW)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        workouts.forEach { workout ->
-            Box {
-                WorkoutCard(
-                    workout = workout,
-                    onClick = { actions.open(workout) },
-                    onLongClick = { menuFor = workout.id },
+        visible.forEach { workout ->
+            WorkoutCard(workout = workout, onClick = { actions.open(workout) })
+        }
+        if (workouts.size > HISTORY_PREVIEW) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(
+                    text = if (expanded) {
+                        stringResource(R.string.home_history_show_less)
+                    } else {
+                        stringResource(R.string.home_history_show_more, workouts.size - HISTORY_PREVIEW)
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.accentText,
                 )
-                WorkoutContextMenu(
-                    workout = workout,
-                    expanded = menuFor == workout.id,
-                    onDismiss = { menuFor = null },
-                    actions = actions,
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = colors.accentText,
+                    modifier = Modifier.padding(start = 4.dp),
                 )
             }
         }
     }
 }
 
-@Composable
-private fun WorkoutContextMenu(workout: Workout, expanded: Boolean, onDismiss: () -> Unit, actions: WorkoutActions) {
-    val colors = PrTheme.colors
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.menu_view)) },
-            leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
-            onClick = { onDismiss(); actions.open(workout) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_edit)) },
-            leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-            onClick = { onDismiss(); actions.edit(workout) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_delete), color = colors.error) },
-            leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = colors.error) },
-            onClick = { onDismiss(); actions.delete(workout) },
-        )
-    }
-}
+/** Workouts shown in the history before "Arată mai multe". */
+private const val HISTORY_PREVIEW = 5
 
 @Composable
 private fun MetricCard(modifier: Modifier, iconTile: @Composable () -> Unit, value: String, label: String) {

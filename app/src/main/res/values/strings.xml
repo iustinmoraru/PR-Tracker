@@ -32,22 +32,13 @@
     <string name="category_grip">Priză</string>
     <string name="category_mobility">Mobilitate</string>
     <string name="category_cardio">Cardio</string>
-    <string name="cd_workout_options">Opțiuni antrenament</string>
     <string name="cd_remove_exercise">Elimină %1$s</string>
 
     <!-- Workout editor -->
-    <string name="editor_eyebrow">Istoric</string>
-    <string name="editor_title_edit">Editează antrenamentul</string>
-    <string name="editor_name_label">Numele antrenamentului</string>
     <string name="editor_name_placeholder">ex. Upper body</string>
-    <string name="editor_date">Data</string>
-    <string name="editor_duration">Durată</string>
     <string name="editor_exercises">Exerciții</string>
     <string name="editor_no_exercises">Niciunul adăugat</string>
     <string name="editor_add_exercise">Adaugă exercițiu</string>
-    <string name="editor_notes">Notițe (opțional)</string>
-    <string name="editor_notes_placeholder">Cum te-ai simțit, ce vrei să îmbunătățești…</string>
-    <string name="editor_save">Salvează antrenamentul</string>
     <string name="editor_saving">Se salvează…</string>
     <string name="editor_save_failed">Nu am putut salva antrenamentul. Verifică conexiunea și încearcă din nou.</string>
     <string name="editor_load_failed">Antrenamentul nu mai există sau nu a putut fi încărcat.</string>
@@ -76,8 +67,6 @@
     <string name="error_duration">Durata trebuie să fie între 1 și 600 de minute.</string>
     <string name="error_notes_long">Notițele pot avea cel mult 500 de caractere.</string>
     <string name="error_exercise_name">Introdu un nume valid (minim 2 caractere).</string>
-
-    <string name="toast_workout_saved">Antrenament salvat.</string>
     <string name="toast_saved_offline">Salvat pe telefon. Se sincronizează când revii online.</string>
 
     <!-- Main screen -->
@@ -89,7 +78,6 @@
     <string name="cd_open_menu">Deschide meniul</string>
     <string name="cd_notifications">Notificări</string>
     <string name="menu_new_routine">Antrenament nou</string>
-    <string name="menu_view">Vezi detalii</string>
     <string name="main_goal_reached">Ai atins obiectivul săptămânii. Bravo! 🎉</string>
     <string name="main_delete_routine_title">Ștergi antrenamentul?</string>
     <string name="main_delete_routine_message">„%1$s” va fi șters din antrenamentele tale. Ce ai făcut deja rămâne în istoric.</string>
@@ -111,6 +99,8 @@
     <string name="home_streak">serie activă</string>
     <string name="home_this_month">luna aceasta</string>
     <string name="home_session_resume">Continuă</string>
+    <string name="home_history_show_more">Arată mai multe (%1$d)</string>
+    <string name="home_history_show_less">Arată mai puține</string>
     <string name="home_history_eyebrow">Istoric</string>
     <string name="home_history_title">Ce ai făcut până acum</string>
 
@@ -245,7 +235,6 @@
     <string name="detail_delete_message">„%1$s” va fi șters definitiv, împreună cu exercițiile lui.</string>
     <string name="toast_workout_deleted">Antrenament șters.</string>
     <string name="detail_save_as_routine">Adaugă la antrenamentele mele</string>
-    <string name="detail_edit">Editează antrenamentul</string>
     <string name="cd_more_options">Mai multe opțiuni</string>
 
     <!-- Authentication -->

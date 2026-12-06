@@ -15,7 +15,6 @@ import com.iustinmoraru.prtracker.ui.auth.GoogleSignInHelper
 import com.iustinmoraru.prtracker.ui.auth.LoginActivity
 import com.iustinmoraru.prtracker.ui.common.ThemedActivity
 import com.iustinmoraru.prtracker.ui.detail.WorkoutDetailActivity
-import com.iustinmoraru.prtracker.ui.editor.WorkoutEditorActivity
 import com.iustinmoraru.prtracker.ui.routine.RoutineEditorActivity
 import com.iustinmoraru.prtracker.ui.session.ActiveWorkoutActivity
 import com.iustinmoraru.prtracker.ui.settings.SettingsActivity
@@ -52,7 +51,6 @@ class MainActivity : ThemedActivity() {
             resumeSession = { startActivity(ActiveWorkoutActivity.intent(this, it.routineId)) },
             editRoutine = { startActivity(RoutineEditorActivity.intent(this, it.id)) },
             openWorkout = { startActivity(WorkoutDetailActivity.intent(this, it.id)) },
-            editWorkout = { startActivity(WorkoutEditorActivity.intent(this, it.id)) },
             openSettings = { startActivity(SettingsActivity.intent(this)) },
         )
 
@@ -77,7 +75,6 @@ class MainActivity : ThemedActivity() {
             MainScreen(
                 state = state,
                 navigation = navigation,
-                onDelete = viewModel::delete,
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onSignOut = ::signOut,
                 onMessageShown = viewModel::onMessageShown,

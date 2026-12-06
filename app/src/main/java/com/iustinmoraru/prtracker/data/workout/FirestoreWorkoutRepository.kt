@@ -5,7 +5,6 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.SetOptions
 import com.iustinmoraru.prtracker.data.auth.AuthRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -69,19 +68,6 @@ class FirestoreWorkoutRepository(
             }
             awaitClose { registration.remove() }
         }
-    }
-
-    override suspend fun save(workout: Workout): Result<Pair<String, SaveResult>> = runCatching {
-        val collection = workouts(requireUid())
-        val document = if (workout.id.isBlank()) collection.document() else collection.document(workout.id)
-        val result = document.set(workout.toFirestoreMap()).awaitOrPending()
-        document.id to result
-    }
-
-    override suspend fun setStatus(id: String, status: WorkoutStatus): Result<SaveResult> = runCatching {
-        workouts(requireUid()).document(id)
-            .set(mapOf(WorkoutFields.STATUS to status.name, WorkoutFields.UPDATED_AT to Timestamp.now()), SetOptions.merge())
-            .awaitOrPending()
     }
 
     override suspend fun delete(id: String): Result<SaveResult> = runCatching {

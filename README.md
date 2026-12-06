@@ -12,8 +12,8 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 - **Antrenament live**: pornești o rutină, cronometrul măsoară durata, iar pentru fiecare serie scrii **greutatea și repetările** (ex. 60×10, 65×8, 70×6; greutățile pornesc de la cele de data trecută, repetările de data trecută apar ca sugestie). Poți adăuga sau scoate serii și restrânge seriile unui exercițiu (tap pe titlul lui).
   - Antrenamentul în curs se **salvează pe telefon după fiecare modificare**: poți ieși din ecran, închide aplicația sau reporni telefonul, apoi îl continui din Acasă (bannerul „În desfășurare · Continuă”).
   - La **Finalizează**, antrenamentul (cu ora de început și de final și legătura cu rutina) și actualizarea rutinei se scriu **atomic**, într-un singur `WriteBatch` Firestore; opțional, rutina păstrează seriile de azi pentru data viitoare.
-- **Acasă**: rutinele tale (tap = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
-- **Istoric**: detalii pentru fiecare antrenament, editare serie cu serie, ștergere și „Salvează ca rutină”.
+- **Acasă**: rutinele tale (butonul verde = start, apăsare lungă = meniu), inel pentru obiectivul săptămânal, serie de săptămâni active, antrenamente în luna curentă, istoric.
+- **Istoric**: ultimele 5 antrenamente, cu „Arată mai multe” pentru rest; tap deschide detaliile (doar citire), de unde se pot șterge sau salva ca rutină.
 - **Progres pe săptămâni**: comuți între săptămâni cu săgețile (înapoi până la primul antrenament). Pentru săptămâna aleasă vezi antrenamentele finalizate față de obiectiv și de săptămâna dinainte, minutele, seriile, zilele active, minutele pe fiecare zi (grafic) și lista antrenamentelor finalizate.
 - **Deadhang timer**: descrescător (30–90 s) sau crescător, cu pornire întârziată (3/5/10 s), pornit/oprit și prin **scuturarea telefonului** (accelerometru), cu vibrație, notificare și **istoric** (cel mai lung deadhang, lista recentă).
 - **Temă**: implicit urmează tema dispozitivului; din *Profil → Setări* se poate alege Luminoasă sau Întunecată.
@@ -24,8 +24,8 @@ Proiect realizat pentru laboratorul de Calcul Mobil.
 | Criteriu | Implementare |
 |---|---|
 | Autentificare și validare | `LoginActivity`, `AuthRepository`, `AuthValidator` (+ teste unitare) |
-| Evenimente UI | click, long click (meniu contextual pe rutine, antrenamente și exerciții), introducerea repetărilor pe serii (text), scuturare (senzor), vibrație, notificări |
-| Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutEditorActivity`, `WorkoutDetailActivity`, `SettingsActivity` |
+| Evenimente UI | click, long click (meniu contextual pe rutine și exerciții), introducerea repetărilor pe serii (text), scuturare (senzor), vibrație, notificări |
+| Minim două activități | `LoginActivity`, `MainActivity`, `RoutineEditorActivity`, `ActiveWorkoutActivity`, `WorkoutDetailActivity`, `SettingsActivity` |
 | Meniu funcțional | meniul de opțiuni din header, meniul contextual (long press), meniul ⋮ din detalii, bara de navigare |
 | Stocare date | Cloud Firestore (cloud, scrieri atomice cu `WriteBatch`) + DataStore (local: setări și antrenamentul în desfășurare) |
 | Design și UX | design Figma, temă luminoasă/întunecată, stări de încărcare/gol/eroare, confirmări, snackbar-uri |
@@ -69,7 +69,7 @@ app/src/main/java/com/iustinmoraru/prtracker/
     ├── timer/               # Deadhang timer
     ├── routine/             # RoutineEditorActivity + cardul de rutină
     ├── session/             # ActiveWorkoutActivity (antrenament live)
-    ├── editor/              # WorkoutEditorActivity + foaia de exerciții
+    ├── editor/              # foaia de exerciții și componente comune ale editorului
     ├── detail/              # WorkoutDetailActivity
     ├── settings/            # SettingsActivity (temă, notificări)
     ├── workout/             # componente comune pentru antrenamente

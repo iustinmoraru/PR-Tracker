@@ -140,7 +140,7 @@ fun ProgressTab(state: MainUiState, onOpenWorkout: (Workout) -> Unit) {
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             summary.completed.forEach { workout ->
-                WorkoutCard(workout = workout, onClick = { onOpenWorkout(workout) }, onLongClick = { onOpenWorkout(workout) })
+                WorkoutCard(workout = workout, onClick = { onOpenWorkout(workout) })
             }
         }
     }

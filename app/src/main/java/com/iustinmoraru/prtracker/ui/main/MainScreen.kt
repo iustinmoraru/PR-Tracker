@@ -92,7 +92,6 @@ data class MainNavigation(
     val resumeSession: (ActiveSession) -> Unit,
     val editRoutine: (Routine) -> Unit,
     val openWorkout: (Workout) -> Unit,
-    val editWorkout: (Workout) -> Unit,
     val openSettings: () -> Unit,
 )
 
@@ -100,7 +99,6 @@ data class MainNavigation(
 fun MainScreen(
     state: MainUiState,
     navigation: MainNavigation,
-    onDelete: (Workout) -> Unit,
     onDeleteRoutine: (Routine) -> Unit,
     onSignOut: () -> Unit,
     onMessageShown: () -> Unit,
@@ -109,7 +107,6 @@ fun MainScreen(
     val colors = PrTheme.colors
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
-    var pendingDelete by remember { mutableStateOf<Workout?>(null) }
     var pendingRoutineDelete by remember { mutableStateOf<Routine?>(null) }
     // Routine the user wants to start while another workout is still in progress.
     var pendingStart by remember { mutableStateOf<Routine?>(null) }
@@ -131,7 +128,6 @@ fun MainScreen(
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         val text = when (message) {
-            is MainMessage.Deleted -> context.getString(R.string.main_deleted, message.name)
             is MainMessage.RoutineDeleted -> context.getString(R.string.main_deleted, message.name)
             MainMessage.ActionFailed -> context.getString(R.string.detail_action_failed)
         }
@@ -139,11 +135,7 @@ fun MainScreen(
         snackbarHostState.showSnackbar(text)
     }
 
-    val actions = WorkoutActions(
-        open = navigation.openWorkout,
-        edit = navigation.editWorkout,
-        delete = { pendingDelete = it },
-    )
+    val actions = WorkoutActions(open = navigation.openWorkout)
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -256,18 +248,6 @@ fun MainScreen(
                 onDeleteRoutine(routine)
             },
             onDismiss = { pendingRoutineDelete = null },
-        )
-    }
-    pendingDelete?.let { workout ->
-        ConfirmDialog(
-            title = stringResource(R.string.detail_delete_title),
-            message = stringResource(R.string.detail_delete_message, workout.name),
-            confirmLabel = stringResource(R.string.action_delete),
-            onConfirm = {
-                pendingDelete = null
-                onDelete(workout)
-            },
-            onDismiss = { pendingDelete = null },
         )
     }
     if (confirmSignOut) {
