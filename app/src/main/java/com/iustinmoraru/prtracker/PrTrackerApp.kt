@@ -14,6 +14,8 @@ class PrTrackerApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Before any Firebase call: Firestore requests then carry an App Check token.
+        AppCheckInstaller.install(this)
         container = AppContainer(this)
         container.notifier.createChannels()
     }
