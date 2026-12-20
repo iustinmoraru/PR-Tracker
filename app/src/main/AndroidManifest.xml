@@ -11,6 +11,19 @@
         android:name="android.hardware.sensor.accelerometer"
         android:required="false" />
 
+    <!-- Voice commands ("Start timer" / "Stop timer") in the deadhang timer; asked for only when turned on. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- Android 11+: lets the app find the device's speech recognition service. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".PrTrackerApp"
         android:allowBackup="true"

@@ -58,6 +58,8 @@ class MainActivity : ThemedActivity() {
 
         val timerActions = TimerActions(
             toggle = timerViewModel::toggle,
+            voiceStart = timerViewModel::voiceStart,
+            voiceStop = timerViewModel::voiceStop,
             reset = timerViewModel::reset,
             stopAndSave = timerViewModel::stopAndSave,
             selectMode = timerViewModel::selectMode,

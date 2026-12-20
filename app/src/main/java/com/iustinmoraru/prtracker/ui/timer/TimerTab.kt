@@ -1,5 +1,9 @@
 package com.iustinmoraru.prtracker.ui.timer
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -63,6 +69,9 @@ import com.iustinmoraru.prtracker.R
 import com.iustinmoraru.prtracker.data.deadhang.Deadhang
 import com.iustinmoraru.prtracker.data.deadhang.TimerMode
 import com.iustinmoraru.prtracker.sensors.ShakeDetector
+import com.iustinmoraru.prtracker.sensors.VoiceCommand
+import com.iustinmoraru.prtracker.sensors.VoiceCommandListener
+import androidx.core.content.ContextCompat
 import com.iustinmoraru.prtracker.ui.common.vibrate
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
@@ -78,6 +87,10 @@ import com.iustinmoraru.prtracker.ui.theme.Violet
 /** Callbacks of the deadhang tab, implemented by [TimerViewModel]. */
 data class TimerActions(
     val toggle: () -> Unit,
+    /** Spoken "Start timer". */
+    val voiceStart: () -> Unit,
+    /** Spoken "Stop timer". */
+    val voiceStop: () -> Unit,
     val reset: () -> Unit,
     val stopAndSave: () -> Unit,
     val selectMode: (TimerMode) -> Unit,
@@ -109,9 +122,40 @@ fun TimerTab(state: TimerUiState, actions: TimerActions, bottomPadding: Dp) {
         onDispose { shakeDetector.stop() }
     }
 
-    // Keep the display awake while getting ready and during a hang.
-    DisposableEffect(active) {
-        view.keepScreenOn = active
+    // Voice commands ("Start timer" / "Stop timer") while this tab is on screen and they are on.
+    val currentVoiceStart by rememberUpdatedState(actions.voiceStart)
+    val currentVoiceStop by rememberUpdatedState(actions.voiceStop)
+    val voiceListener = remember {
+        VoiceCommandListener(context) { command ->
+            if (command == VoiceCommand.START) currentVoiceStart() else currentVoiceStop()
+            vibrate(context)
+        }
+    }
+    val voiceAvailable = remember { voiceListener.isAvailable }
+    var voiceEnabled by rememberSaveable { mutableStateOf(false) }
+    var voiceDenied by rememberSaveable { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        voiceEnabled = granted
+        voiceDenied = !granted
+    }
+    val onVoiceToggle = {
+        when {
+            voiceEnabled -> voiceEnabled = false
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
+                voiceDenied = false
+                voiceEnabled = true
+            }
+            else -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    DisposableEffect(voiceEnabled) {
+        if (voiceEnabled) voiceListener.start()
+        onDispose { voiceListener.stop() }
+    }
+
+    // Keep the display awake while getting ready, during a hang and while listening for commands.
+    DisposableEffect(active, voiceEnabled) {
+        view.keepScreenOn = active || voiceEnabled
         onDispose { view.keepScreenOn = false }
     }
 
@@ -244,6 +288,20 @@ fun TimerTab(state: TimerUiState, actions: TimerActions, bottomPadding: Dp) {
             }
         }
 
+        if (voiceAvailable) {
+            Spacer(Modifier.height(10.dp))
+            VoiceToggle(enabled = voiceEnabled, onClick = onVoiceToggle)
+            if (voiceDenied) {
+                Text(
+                    stringResource(R.string.timer_voice_denied),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 300.dp).padding(top = 6.dp),
+                )
+            }
+        }
+
         Spacer(Modifier.height(24.dp))
         Row(
             modifier = Modifier
@@ -263,6 +321,30 @@ fun TimerTab(state: TimerUiState, actions: TimerActions, bottomPadding: Dp) {
 
         Spacer(Modifier.height(28.dp))
         HistorySection(history = state.history, best = state.bestSeconds, onDelete = actions.deleteHang)
+    }
+}
+
+/** Turns the "Start timer" / "Stop timer" voice commands on or off. */
+@Composable
+private fun VoiceToggle(enabled: Boolean, onClick: () -> Unit) {
+    val colors = PrTheme.colors
+    val tint = if (enabled) colors.accentText else colors.textMuted
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (enabled) colors.accentText.copy(alpha = 0.12f) else colors.card)
+            .border(1.dp, if (enabled) colors.accentText.copy(alpha = 0.5f) else colors.border, RoundedCornerShape(50))
+            .clickable(role = Role.Switch, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(if (enabled) Icons.Rounded.Mic else Icons.Rounded.MicOff, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        Text(
+            stringResource(if (enabled) R.string.timer_voice_on else R.string.timer_voice_off),
+            style = MaterialTheme.typography.bodySmall,
+            color = tint,
+        )
     }
 }
 

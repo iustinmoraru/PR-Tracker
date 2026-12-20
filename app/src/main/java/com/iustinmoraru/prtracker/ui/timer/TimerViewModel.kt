@@ -116,6 +116,24 @@ class TimerViewModel(
         }
     }
 
+    /** "Start timer": starts a new hang, or resumes a paused one. Does nothing while running. */
+    fun voiceStart() {
+        when (_uiState.value.phase) {
+            TimerPhase.IDLE, TimerPhase.FINISHED -> start()
+            TimerPhase.PAUSED -> runHang()
+            TimerPhase.PREPARING, TimerPhase.RUNNING -> Unit
+        }
+    }
+
+    /** "Stop timer": pauses the hang (or cancels the "get ready" countdown). Does nothing otherwise. */
+    fun voiceStop() {
+        when (_uiState.value.phase) {
+            TimerPhase.RUNNING -> pause()
+            TimerPhase.PREPARING -> reset()
+            TimerPhase.IDLE, TimerPhase.PAUSED, TimerPhase.FINISHED -> Unit
+        }
+    }
+
     /** Discards the current attempt. */
     fun reset() {
         tickJob?.cancel()

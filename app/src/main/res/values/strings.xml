@@ -167,6 +167,9 @@
     <string name="timer_resume">Continuă</string>
     <string name="timer_reset">Resetează timer-ul</string>
     <string name="timer_shake_hint">Scutură telefonul pentru start / pauză</string>
+    <string name="timer_voice_off">Comenzi vocale oprite · atinge ca să pornești</string>
+    <string name="timer_voice_on">Ascult: spune „Start timer” sau „Stop timer”</string>
+    <string name="timer_voice_denied">Pentru comenzile vocale, permite accesul la microfon din setările telefonului.</string>
     <string name="timer_mode_down">Descrescător</string>
     <string name="timer_mode_up">Crescător</string>
     <string name="timer_target">Durată țintă</string>
