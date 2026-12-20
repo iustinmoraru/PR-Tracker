@@ -35,6 +35,9 @@ class ActiveWorkoutActivity : ThemedActivity() {
             removeSet = viewModel::removeSet,
             onWeightChange = viewModel::onWeightChange,
             hintsFor = viewModel::hintsFor,
+            addExercise = viewModel::addExercise,
+            removeExercise = viewModel::removeExercise,
+            deleteCustomExercise = viewModel::onDeleteCustomExercise,
             requestFinish = viewModel::pause,
             resume = viewModel::resume,
             finish = viewModel::finish,
@@ -63,7 +66,8 @@ class ActiveWorkoutActivity : ThemedActivity() {
                 if (state.discarded) finish()
             }
 
-            ActiveWorkoutScreen(state = state, actions = actions, onLeave = ::finish)
+            val library by viewModel.library.collectAsStateWithLifecycle()
+            ActiveWorkoutScreen(state = state, library = library, actions = actions, onLeave = ::finish)
         }
     }
 

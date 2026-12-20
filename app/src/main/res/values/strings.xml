@@ -229,6 +229,7 @@
     <string name="main_session_conflict_replace">Renunță și începe</string>
     <string name="session_discard">Renunță la antrenament</string>
     <string name="session_leave_hint">Poți ieși oricând din ecran: antrenamentul rămâne în desfășurare și îl continui din Acasă.</string>
+    <string name="session_exercises_changed_hint">Ai schimbat exercițiile: la final, antrenamentul se salvează cu toate exercițiile de acum, ca și cum l-ai fi editat.</string>
     <string name="session_error_no_sets">Scrie repetările pentru cel puțin o serie înainte de a finaliza.</string>
     <string name="toast_session_saved">Antrenament finalizat. Îl găsești la Progres.</string>
 

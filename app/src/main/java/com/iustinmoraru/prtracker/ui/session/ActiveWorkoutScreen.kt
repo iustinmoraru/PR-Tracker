@@ -47,7 +47,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iustinmoraru.prtracker.R
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
+import com.iustinmoraru.prtracker.data.workout.Exercise
 import com.iustinmoraru.prtracker.data.workout.SetEntry
+import com.iustinmoraru.prtracker.data.workout.Workout
+import com.iustinmoraru.prtracker.ui.editor.AddExerciseButton
+import com.iustinmoraru.prtracker.ui.editor.ExerciseSheet
 import com.iustinmoraru.prtracker.ui.common.Format
 import com.iustinmoraru.prtracker.ui.components.ErrorMessage
 import com.iustinmoraru.prtracker.ui.components.Eyebrow
@@ -68,6 +73,11 @@ data class SessionActions(
     val removeSet: (exercise: Int, set: Int) -> Unit,
     val onWeightChange: (exercise: Int, set: Int, text: String) -> Unit,
     val hintsFor: (exercise: Int) -> List<SetEntry>,
+    /** Adds an exercise to the workout in progress (kept in the routine on finish). */
+    val addExercise: (Exercise) -> Unit,
+    /** Removes an exercise added during this workout. */
+    val removeExercise: (exercise: Int) -> Unit,
+    val deleteCustomExercise: (LibraryExercise) -> Unit,
     /** Stops the stopwatch and asks for confirmation. */
     val requestFinish: () -> Unit,
     /** "Mai continui": closes the dialog and restarts the stopwatch. */
@@ -78,9 +88,15 @@ data class SessionActions(
 )
 
 @Composable
-fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, onLeave: () -> Unit) {
+fun ActiveWorkoutScreen(
+    state: ActiveWorkoutUiState,
+    library: List<LibraryExercise>,
+    actions: SessionActions,
+    onLeave: () -> Unit,
+) {
     val colors = PrTheme.colors
     var confirmQuit by rememberSaveable { mutableStateOf(false) }
+    var addSheetOpen by rememberSaveable { mutableStateOf(false) }
     // The finish dialog is open exactly while the stopwatch is paused (kept in the view model).
     val confirmFinish = state.isPaused && !state.isFinishing
     // While typing reps the keyboard is open: hide the finish button to leave room for the fields.
@@ -143,8 +159,25 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
                                 onWeightChange = { set, text -> actions.onWeightChange(index, set, text) },
                                 onMinutesChange = { text -> actions.onMinutesChange(index, text) },
                                 onDistanceChange = { text -> actions.onDistanceChange(index, text) },
+                                onRemoveExercise = if (log.exercise.id in state.addedExerciseIds) {
+                                    { actions.removeExercise(index) }
+                                } else {
+                                    null
+                                },
                             )
                         }
+                    }
+                    if (state.exercises.size < Workout.MAX_EXERCISES) {
+                        Spacer(Modifier.height(12.dp))
+                        AddExerciseButton(onClick = { addSheetOpen = true })
+                    }
+                    if (state.exercisesChanged) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.session_exercises_changed_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted,
+                        )
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
@@ -180,6 +213,19 @@ fun ActiveWorkoutScreen(state: ActiveWorkoutUiState, actions: SessionActions, on
                 )
             }
         }
+    }
+
+    if (addSheetOpen) {
+        ExerciseSheet(
+            initial = null,
+            library = library,
+            onDeleteCustom = actions.deleteCustomExercise,
+            onDismiss = { addSheetOpen = false },
+            onSave = {
+                actions.addExercise(it)
+                addSheetOpen = false
+            },
+        )
     }
 
     if (confirmFinish) {

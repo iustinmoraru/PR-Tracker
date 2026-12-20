@@ -7,6 +7,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.iustinmoraru.prtracker.data.workout.Exercise
+import com.iustinmoraru.prtracker.data.workout.ExerciseCategory
+import com.iustinmoraru.prtracker.data.workout.SetEntry
+import com.iustinmoraru.prtracker.data.workout.enumValueOrDefault
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -44,6 +48,11 @@ data class ActiveSession(
     /** Last time something happened in the workout; see [SessionClock]. */
     val lastActivityAtMillis: Long = startedAtMillis,
     val exercises: List<ExerciseDraft> = emptyList(),
+    /**
+     * The workout's exercises, when they were changed during the workout (an exercise added or
+     * removed); same order as [exercises]. Null means "the routine's exercises, unchanged".
+     */
+    val exerciseList: List<Exercise>? = null,
 ) {
     /** Active workout time at [now]; frozen while paused or once the workout is idle. */
     fun elapsedMillis(now: Long): Long =
@@ -92,7 +101,37 @@ class ActiveSessionStore(context: Context) {
                     },
                 ),
             )
+            .apply { session.exerciseList?.let { list -> put("exerciseList", JSONArray(list.map(::encodeExercise))) } }
             .toString()
+
+        fun encodeExercise(exercise: Exercise): JSONObject = JSONObject()
+            .put("id", exercise.id)
+            .put("name", exercise.name)
+            .put("category", exercise.category.name)
+            .put("sets", exercise.sets)
+            .put("reps", exercise.reps)
+            .put("weightKg", exercise.weightKg)
+            .put("durationMinutes", exercise.durationMinutes)
+            .put("distanceKm", exercise.distanceKm)
+            .put("setEntries", JSONArray(exercise.setEntries.map { JSONObject().put("reps", it.reps).put("weightKg", it.weightKg) }))
+
+        fun decodeExercise(json: JSONObject): Exercise {
+            val entries = json.optJSONArray("setEntries") ?: JSONArray()
+            return Exercise(
+                id = json.getString("id"),
+                name = json.getString("name"),
+                category = enumValueOrDefault(json.optString("category"), ExerciseCategory.STRENGTH),
+                sets = json.optInt("sets", 1),
+                reps = json.optInt("reps", 0),
+                weightKg = json.optDouble("weightKg", 0.0),
+                durationMinutes = json.optInt("durationMinutes", 0),
+                distanceKm = json.optDouble("distanceKm", 0.0),
+                setEntries = List(entries.length()) { i ->
+                    val set = entries.getJSONObject(i)
+                    SetEntry(reps = set.optInt("reps", 0), weightKg = set.optDouble("weightKg", 0.0))
+                },
+            )
+        }
 
         /** Null for missing or corrupt data, which simply means "no workout in progress". */
         fun decode(json: String): ActiveSession? = try {
@@ -120,6 +159,9 @@ class ActiveSessionStore(context: Context) {
                         minutes = exercise.optString("minutes"),
                         distance = exercise.optString("distance"),
                     )
+                },
+                exerciseList = root.optJSONArray("exerciseList")?.let { list ->
+                    List(list.length()) { i -> decodeExercise(list.getJSONObject(i)) }
                 },
             )
         } catch (error: JSONException) {

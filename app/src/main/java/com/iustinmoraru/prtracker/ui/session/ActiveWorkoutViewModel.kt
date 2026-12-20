@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.iustinmoraru.prtracker.PrTrackerApp
+import com.iustinmoraru.prtracker.data.library.ExerciseLibraryRepository
+import com.iustinmoraru.prtracker.data.library.LibraryExercise
 import com.iustinmoraru.prtracker.data.routine.Routine
 import com.iustinmoraru.prtracker.data.routine.RoutineRepository
 import com.iustinmoraru.prtracker.data.session.ActiveSession
@@ -20,6 +22,8 @@ import com.iustinmoraru.prtracker.data.workout.Workout
 import com.iustinmoraru.prtracker.data.workout.WorkoutStatus
 import com.iustinmoraru.prtracker.ui.workout.ExerciseLog
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -48,6 +52,10 @@ data class ActiveWorkoutUiState(
     /** How long the workout had been left idle when it was reopened (shown once), or null. */
     val idleGapMillis: Long? = null,
     val exercises: List<ExerciseLog> = emptyList(),
+    /** Ids of the exercises added during this workout (not part of the routine); they can be removed. */
+    val addedExerciseIds: Set<String> = emptySet(),
+    /** An exercise was added or removed: on finish the routine is saved with the new list. */
+    val exercisesChanged: Boolean = false,
     val isFinishing: Boolean = false,
     val error: SessionError? = null,
     /** Id of the saved workout once the session is finished. */
@@ -86,6 +94,7 @@ class ActiveWorkoutViewModel(
     private val routineRepository: RoutineRepository,
     private val sessionRepository: WorkoutSessionRepository,
     private val sessionStore: ActiveSessionStore,
+    private val libraryRepository: ExerciseLibraryRepository,
     private val userId: String?,
     savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -93,6 +102,10 @@ class ActiveWorkoutViewModel(
 
     private val routineId: String = checkNotNull(savedStateHandle[ActiveWorkoutActivity.EXTRA_ROUTINE_ID])
     private var routine: Routine? = null
+
+    /** Exercises offered in the "Adaugă exercițiu" sheet (built-in + the user's own). */
+    val library: StateFlow<List<LibraryExercise>> = libraryRepository.observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), libraryRepository.builtIn)
 
     private val _uiState = MutableStateFlow(ActiveWorkoutUiState())
     val uiState: StateFlow<ActiveWorkoutUiState> = _uiState.asStateFlow()
@@ -119,15 +132,20 @@ class ActiveWorkoutViewModel(
         val saved = runCatching { sessionStore.session.first() }.getOrNull()
             ?.takeIf { it.routineId == routineId && it.userId == userId }
 
-        val exercises = loaded.exercises.mapIndexed { index, exercise ->
+        // Exercises added or removed during the workout replace the routine's list.
+        val baseExercises = saved?.exerciseList ?: loaded.exercises
+        val exercises = baseExercises.mapIndexed { index, exercise ->
             saved?.exercises?.getOrNull(index)?.let { ExerciseLog.fromDraft(exercise, it) } ?: ExerciseLog.empty(exercise)
         }
+        val routineIds = loaded.exercises.map { it.id }.toSet()
         val now = clock()
         _uiState.update {
             it.copy(
                 isLoading = false,
                 routineName = loaded.name,
                 exercises = exercises,
+                addedExerciseIds = baseExercises.map { e -> e.id }.filterNot { id -> id in routineIds }.toSet(),
+                exercisesChanged = saved?.exerciseList != null,
                 startedAtMillis = saved?.startedAtMillis ?: now,
                 pausedTotalMillis = saved?.pausedTotalMillis ?: 0L,
                 pausedAtMillis = saved?.pausedAtMillis,
@@ -139,7 +157,47 @@ class ActiveWorkoutViewModel(
     }
 
     /** Sets done last time for this exercise; their reps are shown as placeholders. */
-    fun hintsFor(index: Int): List<SetEntry> = routine?.exercises?.getOrNull(index)?.setEntries.orEmpty()
+    fun hintsFor(index: Int): List<SetEntry> = _uiState.value.exercises.getOrNull(index)?.exercise?.setEntries.orEmpty()
+
+    // ---- Changing the workout while it is in progress ----
+
+    /**
+     * Adds an exercise to the workout in progress (e.g. another exercise instead of one of the
+     * routine's). When the workout is finished the routine keeps it, as if it had been edited.
+     */
+    fun addExercise(exercise: Exercise) {
+        if (_uiState.value.exercises.size >= Workout.MAX_EXERCISES) return
+        _uiState.update { state ->
+            state.touched(clock()).copy(
+                exercises = state.exercises + ExerciseLog.empty(exercise),
+                addedExerciseIds = state.addedExerciseIds + exercise.id,
+                exercisesChanged = true,
+                error = null,
+            )
+        }
+        persist()
+        // A new name becomes a custom exercise in its category, available next time.
+        viewModelScope.launch { libraryRepository.addIfMissing(exercise.name, exercise.category, library.value) }
+    }
+
+    /** Removes an exercise that was added during this workout (the routine's own ones stay). */
+    fun removeExercise(index: Int) {
+        val target = _uiState.value.exercises.getOrNull(index) ?: return
+        if (target.exercise.id !in _uiState.value.addedExerciseIds) return
+        _uiState.update { state ->
+            state.touched(clock()).copy(
+                exercises = state.exercises.filterIndexed { i, _ -> i != index },
+                addedExerciseIds = state.addedExerciseIds - target.exercise.id,
+                exercisesChanged = true,
+                error = null,
+            )
+        }
+        persist()
+    }
+
+    fun onDeleteCustomExercise(item: LibraryExercise) {
+        viewModelScope.launch { libraryRepository.delete(item) }
+    }
 
     fun onRepsChange(exerciseIndex: Int, setIndex: Int, text: String) =
         updateExercise(exerciseIndex) { it.withReps(setIndex, text) }
@@ -218,7 +276,13 @@ class ActiveWorkoutViewModel(
             finishedAt = finishedAt,
         )
 
-        val newTargets = if (updateRoutine) routineTargets(state.exercises) else null
+        // With exercises added during the workout the routine is saved with all of them, as if it
+        // had been edited; the checkbox only decides whether today's weights and sets are kept.
+        val newTargets = when {
+            updateRoutine -> routineTargets(state.exercises)
+            state.exercisesChanged -> state.exercises.map { it.exercise }
+            else -> null
+        }
 
         _uiState.update { it.copy(isFinishing = true, error = null) }
         viewModelScope.launch {
@@ -281,6 +345,7 @@ class ActiveWorkoutViewModel(
             pausedAtMillis = state.pausedAtMillis,
             lastActivityAtMillis = state.lastActivityAtMillis,
             exercises = state.exercises.map { it.toDraft() },
+            exerciseList = if (state.exercisesChanged) state.exercises.map { it.exercise } else null,
         )
         // DataStore applies the writes one after another, in the order they were made.
         viewModelScope.launch { sessionStore.save(session) }
@@ -297,6 +362,7 @@ class ActiveWorkoutViewModel(
                     routineRepository = app.container.routineRepository,
                     sessionRepository = app.container.workoutSessionRepository,
                     sessionStore = app.container.activeSessionStore,
+                    libraryRepository = app.container.exerciseLibrary,
                     userId = app.container.authRepository.currentUser?.uid,
                     savedStateHandle = createSavedStateHandle(),
                 )
