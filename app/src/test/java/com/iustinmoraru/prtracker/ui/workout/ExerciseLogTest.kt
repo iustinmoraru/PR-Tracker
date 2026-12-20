@@ -1,6 +1,7 @@
 package com.iustinmoraru.prtracker.ui.workout
 
 import com.iustinmoraru.prtracker.data.workout.Exercise
+import com.iustinmoraru.prtracker.data.workout.ExerciseCategory
 import com.iustinmoraru.prtracker.data.workout.SetEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -8,7 +9,7 @@ import org.junit.Test
 
 class ExerciseLogTest {
 
-    private val bench = Exercise(name = "Bench press", sets = 3, reps = 0, weightKg = 60.0)
+    private val bench = Exercise(name = "Bench press", category = ExerciseCategory.STRENGTH, sets = 3, reps = 0, weightKg = 60.0)
 
     @Test
     fun `new log starts with the target weight and empty reps`() {

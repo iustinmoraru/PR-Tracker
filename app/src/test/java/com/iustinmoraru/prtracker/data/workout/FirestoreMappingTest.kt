@@ -10,6 +10,7 @@ class FirestoreMappingTest {
         val exercise = Exercise(
             id = "e1",
             name = "Bench press",
+            category = ExerciseCategory.STRENGTH,
             sets = 2,
             reps = 8,
             weightKg = 65.0,
