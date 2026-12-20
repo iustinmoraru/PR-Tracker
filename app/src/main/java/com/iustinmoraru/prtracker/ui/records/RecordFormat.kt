@@ -12,7 +12,7 @@ import com.iustinmoraru.prtracker.ui.common.Format
 fun recordSummary(record: PersonalRecord): String = when {
     record.isCardio -> listOfNotNull(
         record.distanceKm.takeIf { it > 0 }?.let { stringResource(R.string.distance_km, Format.weight(it)) },
-        record.durationMinutes.takeIf { it > 0 }?.let { stringResource(R.string.duration_minutes, it) },
+        record.durationMinutes.takeIf { it > 0 }?.let { stringResource(R.string.cardio_minutes, Format.decimal(it)) },
     ).joinToString(" · ")
     record.weightKg > 0 -> stringResource(R.string.record_weight_reps, Format.weight(record.weightKg), record.reps)
     else -> stringResource(R.string.record_reps_only, record.reps)

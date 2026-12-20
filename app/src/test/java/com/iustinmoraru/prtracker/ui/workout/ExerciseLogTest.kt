@@ -57,4 +57,14 @@ class ExerciseLogTest {
         assertEquals("62,5", log.withWeight(0, "6a2,5,").sets[0].weight)
         assertEquals("60", log.withWeight(0, "999").sets[0].weight)
     }
+
+    @Test
+    fun `cardio duration accepts up to two decimals`() {
+        val run = ExerciseLog.empty(Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0))
+        assertEquals("25,75", run.withMinutes("25,758").minutes)
+        assertEquals("120", run.withMinutes("1200").minutes)
+        assertEquals("12.5", run.withMinutes("12.5").minutes)
+        assertEquals(25.75, run.withMinutes("25,75").minutesValue, 0.0)
+        assertEquals(25.75, run.withMinutes("25,75").toPerformed()!!.durationMinutes, 0.0)
+    }
 }

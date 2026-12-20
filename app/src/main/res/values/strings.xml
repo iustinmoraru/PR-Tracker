@@ -22,6 +22,7 @@
     <string name="duration_minutes">%1$d min</string>
     <string name="weight_kg">%1$s kg</string>
     <string name="distance_km">%1$s km</string>
+    <string name="cardio_minutes">%1$s min</string>
     <string name="target_cardio">Cardio · durată și distanță</string>
     <string name="exercise_sets_reps">%1$d serii × %2$d rep.</string>
     <string name="detail_time_range">%1$s – %2$s</string>
@@ -232,7 +233,10 @@
     <string name="main_session_conflict_replace">Renunță și începe</string>
     <string name="session_discard">Renunță la antrenament</string>
     <string name="session_leave_hint">Poți ieși oricând din ecran: antrenamentul rămâne în desfășurare și îl continui din Acasă.</string>
-    <string name="session_exercises_changed_hint">Ai schimbat exercițiile: la final, antrenamentul se salvează cu toate exercițiile de acum, ca și cum l-ai fi editat.</string>
+    <string name="session_exercises_changed_hint">Ai schimbat exercițiile: la final, antrenamentul se salvează cu exercițiile de acum, în această ordine, ca și cum l-ai fi editat.</string>
+    <string name="session_remove_exercise_title">Elimini exercițiul?</string>
+    <string name="session_remove_exercise_message">„%1$s” și ce ai notat la el se scot din antrenamentul de azi. La final, antrenamentul se salvează fără el.</string>
+    <string name="cd_exercise_options">Opțiuni pentru %1$s</string>
     <string name="session_error_no_sets">Scrie repetările pentru cel puțin o serie înainte de a finaliza.</string>
     <string name="toast_session_saved">Antrenament finalizat. Îl găsești la Progres.</string>
 

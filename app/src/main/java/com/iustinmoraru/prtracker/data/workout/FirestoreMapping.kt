@@ -53,7 +53,7 @@ internal fun exercisesFromFirestore(raw: Any?): List<Exercise> =
             reps = (map["reps"] as? Number)?.toInt() ?: 1,
             weightKg = weightKg,
             setEntries = setEntriesFromFirestore(map["setList"], map["repsPerSet"], weightKg),
-            durationMinutes = (map["durationMinutes"] as? Number)?.toInt() ?: 0,
+            durationMinutes = (map["durationMinutes"] as? Number)?.toDouble() ?: 0.0,
             distanceKm = (map["distanceKm"] as? Number)?.toDouble() ?: 0.0,
         )
     }

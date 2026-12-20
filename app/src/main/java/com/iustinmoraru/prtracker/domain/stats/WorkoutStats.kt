@@ -40,7 +40,7 @@ data class PersonalRecord(
     val weightKg: Double,
     val reps: Int,
     val distanceKm: Double,
-    val durationMinutes: Int,
+    val durationMinutes: Double,
     /** When it was first achieved, and in which workout (to open it). */
     val date: LocalDate,
     val workoutId: String,
@@ -142,7 +142,7 @@ object WorkoutStats {
     private fun isBetter(candidate: PersonalRecord, current: PersonalRecord): Boolean = if (candidate.isCardio) {
         when {
             candidate.distanceKm != current.distanceKm -> candidate.distanceKm > current.distanceKm
-            candidate.distanceKm > 0 -> candidate.durationMinutes in 1 until current.durationMinutes
+            candidate.distanceKm > 0 -> candidate.durationMinutes > 0 && candidate.durationMinutes < current.durationMinutes
             else -> candidate.durationMinutes > current.durationMinutes
         }
     } else {

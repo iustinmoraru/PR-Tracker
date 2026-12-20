@@ -110,7 +110,7 @@ class WorkoutStatsTest {
     @Test
     fun `cardio does not count towards the sets of the month`() {
         val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
-        val workouts = listOf(workout("1", today, bench(50.0), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)))
+        val workouts = listOf(workout("1", today, bench(50.0), Exercise.performedCardio(run, minutes = 30.0, distanceKm = 5.0)))
         assertEquals(4, WorkoutStats.monthSummary(workouts, YearMonth.from(today)).totalSets)
     }
 
@@ -166,12 +166,13 @@ class WorkoutStatsTest {
     fun `cardio records are measured by distance`() {
         val run = Exercise(name = "Running", category = ExerciseCategory.CARDIO, sets = 1, reps = 0, weightKg = 0.0)
         val workouts = listOf(
-            workout("1", today.minusDays(3), Exercise.performedCardio(run, minutes = 30, distanceKm = 5.0)),
-            workout("2", today, Exercise.performedCardio(run, minutes = 25, distanceKm = 5.5)),
+            workout("1", today.minusDays(3), Exercise.performedCardio(run, minutes = 30.0, distanceKm = 5.0)),
+            workout("2", today, Exercise.performedCardio(run, minutes = 25.5, distanceKm = 5.5)),
         )
         val record = WorkoutStats.personalRecords(workouts).single()
         assertEquals("2", record.workoutId)
         assertEquals(5.5, record.distanceKm, 0.0)
+        assertEquals(25.5, record.durationMinutes, 0.0)
     }
 
     @Test

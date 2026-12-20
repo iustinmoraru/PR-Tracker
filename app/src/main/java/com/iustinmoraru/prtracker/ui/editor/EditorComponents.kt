@@ -172,7 +172,7 @@ fun targetSummary(exercise: Exercise): String =
 /** "30 min · 5,2 km" (either part may be missing). */
 @Composable
 fun cardioSummary(exercise: Exercise): String = listOfNotNull(
-    exercise.durationMinutes.takeIf { it > 0 }?.let { stringResource(R.string.duration_minutes, it) },
+    exercise.durationMinutes.takeIf { it > 0 }?.let { stringResource(R.string.cardio_minutes, Format.decimal(it)) },
     exercise.distanceKm.takeIf { it > 0 }?.let { stringResource(R.string.distance_km, Format.weight(it)) },
 ).joinToString(" · ")
 

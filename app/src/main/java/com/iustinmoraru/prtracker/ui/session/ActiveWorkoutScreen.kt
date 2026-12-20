@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,8 +76,10 @@ data class SessionActions(
     val hintsFor: (exercise: Int) -> List<SetEntry>,
     /** Adds an exercise to the workout in progress (kept in the routine on finish). */
     val addExercise: (Exercise) -> Unit,
-    /** Removes an exercise added during this workout. */
+    /** Removes an exercise from the workout (and from the routine on finish). */
     val removeExercise: (exercise: Int) -> Unit,
+    /** Moves an exercise up (-1) or down (+1). */
+    val moveExercise: (exercise: Int, delta: Int) -> Unit,
     val deleteCustomExercise: (LibraryExercise) -> Unit,
     /** Stops the stopwatch and asks for confirmation. */
     val requestFinish: () -> Unit,
@@ -97,6 +100,8 @@ fun ActiveWorkoutScreen(
     val colors = PrTheme.colors
     var confirmQuit by rememberSaveable { mutableStateOf(false) }
     var addSheetOpen by rememberSaveable { mutableStateOf(false) }
+    // Exercise waiting for the "remove?" confirmation.
+    var pendingRemovalId by rememberSaveable { mutableStateOf<String?>(null) }
     // The finish dialog is open exactly while the stopwatch is paused (kept in the view model).
     val confirmFinish = state.isPaused && !state.isFinishing
     // While typing reps the keyboard is open: hide the finish button to leave room for the fields.
@@ -150,21 +155,34 @@ fun ActiveWorkoutScreen(
                     Spacer(Modifier.height(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         state.exercises.forEachIndexed { index, log ->
-                            ExerciseLogCard(
-                                log = log,
-                                hints = actions.hintsFor(index),
-                                onRepsChange = { set, text -> actions.onRepsChange(index, set, text) },
-                                onAddSet = { actions.addSet(index) },
-                                onRemoveSet = { set -> actions.removeSet(index, set) },
-                                onWeightChange = { set, text -> actions.onWeightChange(index, set, text) },
-                                onMinutesChange = { text -> actions.onMinutesChange(index, text) },
-                                onDistanceChange = { text -> actions.onDistanceChange(index, text) },
-                                onRemoveExercise = if (log.exercise.id in state.addedExerciseIds) {
-                                    { actions.removeExercise(index) }
-                                } else {
-                                    null
-                                },
-                            )
+                            // Keyed by exercise, so a moved card keeps its own state (collapsed or not).
+                            key(log.exercise.id) {
+                                ExerciseLogCard(
+                                    log = log,
+                                    hints = actions.hintsFor(index),
+                                    onRepsChange = { set, text -> actions.onRepsChange(index, set, text) },
+                                    onAddSet = { actions.addSet(index) },
+                                    onRemoveSet = { set -> actions.removeSet(index, set) },
+                                    onWeightChange = { set, text -> actions.onWeightChange(index, set, text) },
+                                    onMinutesChange = { text -> actions.onMinutesChange(index, text) },
+                                    onDistanceChange = { text -> actions.onDistanceChange(index, text) },
+                                    onRemoveExercise = if (state.exercises.size > 1) {
+                                        { pendingRemovalId = log.exercise.id }
+                                    } else {
+                                        null
+                                    },
+                                    onMoveUp = if (index > 0) {
+                                        { actions.moveExercise(index, -1) }
+                                    } else {
+                                        null
+                                    },
+                                    onMoveDown = if (index < state.exercises.lastIndex) {
+                                        { actions.moveExercise(index, 1) }
+                                    } else {
+                                        null
+                                    },
+                                )
+                            }
                         }
                     }
                     if (state.exercises.size < Workout.MAX_EXERCISES) {
@@ -225,6 +243,27 @@ fun ActiveWorkoutScreen(
                 actions.addExercise(it)
                 addSheetOpen = false
             },
+        )
+    }
+
+    val removalIndex = state.exercises.indexOfFirst { it.exercise.id == pendingRemovalId }
+    if (removalIndex >= 0) {
+        AlertDialog(
+            onDismissRequest = { pendingRemovalId = null },
+            title = { Text(stringResource(R.string.session_remove_exercise_title)) },
+            text = { Text(stringResource(R.string.session_remove_exercise_message, state.exercises[removalIndex].exercise.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRemovalId = null
+                    actions.removeExercise(removalIndex)
+                }) { Text(stringResource(R.string.action_remove), color = colors.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemovalId = null }) {
+                    Text(stringResource(R.string.action_cancel), color = colors.textPrimary)
+                }
+            },
+            containerColor = colors.sheet,
         )
     }
 

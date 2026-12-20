@@ -32,8 +32,9 @@ data class ExerciseLog(
     val isCardio: Boolean
         get() = exercise.isCardio
 
-    val minutesValue: Int
-        get() = minutes.trim().toIntOrNull() ?: 0
+    /** Cardio duration; decimals allowed ("25,5" min). */
+    val minutesValue: Double
+        get() = minutes.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
 
     val distanceValue: Double
         get() = distance.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
@@ -82,7 +83,8 @@ data class ExerciseLog(
         return updateSet(setIndex) { it.copy(weight = clean) }
     }
 
-    fun withMinutes(text: String): ExerciseLog = copy(minutes = text.filter { it.isDigit() }.take(MAX_MINUTES_DIGITS))
+    /** Minutes with at most two decimals, e.g. "25,75". */
+    fun withMinutes(text: String): ExerciseLog = copy(minutes = decimalInput(text, MAX_MINUTES_CHARS, maxDecimals = 2))
 
     fun withDistance(text: String): ExerciseLog = copy(distance = decimalInput(text, MAX_DISTANCE_CHARS))
 
@@ -109,7 +111,8 @@ data class ExerciseLog(
     companion object {
         const val MAX_SETS = 20
         const val MAX_REPS_DIGITS = 3
-        const val MAX_MINUTES_DIGITS = 3
+        /** "999,99": three digits for the minutes plus two decimals. */
+        const val MAX_MINUTES_CHARS = 6
         const val MAX_DISTANCE_CHARS = 6
         const val MAX_WEIGHT_CHARS = 5
         const val MAX_WEIGHT = 500.0
@@ -140,12 +143,18 @@ data class ExerciseLog(
         /** 0 kg (bodyweight) stays empty so the field shows its placeholder. */
         private fun weightText(kg: Double): String = if (kg > 0) Format.weight(kg) else ""
 
-        /** Digits and a single decimal separator, e.g. "10,5". */
-        private fun decimalInput(text: String, maxChars: Int): String {
+        /**
+         * Digits and a single decimal separator, e.g. "10,5"; at most [maxDecimals] digits after
+         * the separator, and at most 3 before it when decimals are limited.
+         */
+        private fun decimalInput(text: String, maxChars: Int, maxDecimals: Int = Int.MAX_VALUE): String {
             var separatorSeen = false
+            var decimals = 0
+            var integerDigits = 0
             return text.filter { char ->
                 when {
-                    char.isDigit() -> true
+                    char.isDigit() && separatorSeen -> decimals++ < maxDecimals
+                    char.isDigit() -> maxDecimals == Int.MAX_VALUE || integerDigits++ < MAX_INTEGER_DIGITS
                     (char == ',' || char == '.') && !separatorSeen -> {
                         separatorSeen = true
                         true
@@ -154,5 +163,7 @@ data class ExerciseLog(
                 }
             }.take(maxChars)
         }
+
+        private const val MAX_INTEGER_DIGITS = 3
     }
 }

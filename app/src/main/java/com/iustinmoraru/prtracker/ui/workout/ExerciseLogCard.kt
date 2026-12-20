@@ -29,8 +29,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,7 +71,8 @@ import com.iustinmoraru.prtracker.ui.theme.PrTheme
  *
  * Tapping the header collapses or expands the sets, to keep long workouts tidy.
  * [hints] are the sets from the previous session; their reps are shown as placeholders.
- * [onRemoveExercise] adds a delete button (used when editing a past workout).
+ * [onMoveUp], [onMoveDown] and [onRemoveExercise] add a ⋮ menu with those actions; a null
+ * action is left out of the menu.
  */
 @Composable
 fun ExerciseLogCard(
@@ -79,6 +86,8 @@ fun ExerciseLogCard(
     modifier: Modifier = Modifier,
     hints: List<SetEntry> = emptyList(),
     onRemoveExercise: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     val colors = PrTheme.colors
     val style = log.exercise.category.style
@@ -113,13 +122,39 @@ fun ExerciseLogCard(
                     color = if (allDone) colors.accentText else colors.textMuted,
                 )
             }
-            if (onRemoveExercise != null) {
-                IconButton(onClick = onRemoveExercise) {
-                    Icon(
-                        Icons.Rounded.DeleteOutline,
-                        contentDescription = stringResource(R.string.cd_remove_exercise, log.exercise.name),
-                        tint = colors.textMuted,
-                    )
+            if (onRemoveExercise != null || onMoveUp != null || onMoveDown != null) {
+                Box {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.cd_exercise_options, log.exercise.name),
+                            tint = colors.textMuted,
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        onMoveUp?.let { action ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.routine_move_up)) },
+                                leadingIcon = { Icon(Icons.Rounded.ArrowUpward, contentDescription = null) },
+                                onClick = { menuOpen = false; action() },
+                            )
+                        }
+                        onMoveDown?.let { action ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.routine_move_down)) },
+                                leadingIcon = { Icon(Icons.Rounded.ArrowDownward, contentDescription = null) },
+                                onClick = { menuOpen = false; action() },
+                            )
+                        }
+                        onRemoveExercise?.let { action ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_remove), color = colors.error) },
+                                leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = colors.error) },
+                                onClick = { menuOpen = false; action() },
+                            )
+                        }
+                    }
                 }
             }
             Icon(
@@ -180,9 +215,9 @@ private fun CardioFields(log: ExerciseLog, onMinutesChange: (String) -> Unit, on
         NumberField(
             value = log.minutes,
             onValueChange = onMinutesChange,
-            placeholder = previous.durationMinutes.takeIf { it > 0 }?.toString() ?: "0",
+            placeholder = previous.durationMinutes.takeIf { it > 0 }?.let(Format::decimal) ?: "0",
             contentDescription = stringResource(R.string.log_duration),
-            keyboardType = KeyboardType.Number,
+            keyboardType = KeyboardType.Decimal,
             done = log.minutesValue > 0,
         )
         Text(stringResource(R.string.log_minutes_suffix), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)

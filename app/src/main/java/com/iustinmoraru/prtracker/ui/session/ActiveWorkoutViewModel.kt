@@ -52,9 +52,7 @@ data class ActiveWorkoutUiState(
     /** How long the workout had been left idle when it was reopened (shown once), or null. */
     val idleGapMillis: Long? = null,
     val exercises: List<ExerciseLog> = emptyList(),
-    /** Ids of the exercises added during this workout (not part of the routine); they can be removed. */
-    val addedExerciseIds: Set<String> = emptySet(),
-    /** An exercise was added or removed: on finish the routine is saved with the new list. */
+    /** Exercises were added, removed or reordered: on finish the routine is saved with the new list. */
     val exercisesChanged: Boolean = false,
     val isFinishing: Boolean = false,
     val error: SessionError? = null,
@@ -137,14 +135,12 @@ class ActiveWorkoutViewModel(
         val exercises = baseExercises.mapIndexed { index, exercise ->
             saved?.exercises?.getOrNull(index)?.let { ExerciseLog.fromDraft(exercise, it) } ?: ExerciseLog.empty(exercise)
         }
-        val routineIds = loaded.exercises.map { it.id }.toSet()
         val now = clock()
         _uiState.update {
             it.copy(
                 isLoading = false,
                 routineName = loaded.name,
                 exercises = exercises,
-                addedExerciseIds = baseExercises.map { e -> e.id }.filterNot { id -> id in routineIds }.toSet(),
                 exercisesChanged = saved?.exerciseList != null,
                 startedAtMillis = saved?.startedAtMillis ?: now,
                 pausedTotalMillis = saved?.pausedTotalMillis ?: 0L,
@@ -170,7 +166,6 @@ class ActiveWorkoutViewModel(
         _uiState.update { state ->
             state.touched(clock()).copy(
                 exercises = state.exercises + ExerciseLog.empty(exercise),
-                addedExerciseIds = state.addedExerciseIds + exercise.id,
                 exercisesChanged = true,
                 error = null,
             )
@@ -180,17 +175,29 @@ class ActiveWorkoutViewModel(
         viewModelScope.launch { libraryRepository.addIfMissing(exercise.name, exercise.category, library.value) }
     }
 
-    /** Removes an exercise that was added during this workout (the routine's own ones stay). */
-    fun removeExercise(index: Int) {
-        val target = _uiState.value.exercises.getOrNull(index) ?: return
-        if (target.exercise.id !in _uiState.value.addedExerciseIds) return
+    /**
+     * Removes an exercise from the workout in progress, with what was typed for it. On finish
+     * the routine is saved without it. The last exercise cannot be removed.
+     */
+    fun removeExercise(index: Int) = changeExercises { list ->
+        if (index !in list.indices || list.size <= 1) null else list.filterIndexed { i, _ -> i != index }
+    }
+
+    /** Moves an exercise one position up (-1) or down (+1); the routine keeps the new order. */
+    fun moveExercise(index: Int, delta: Int) = changeExercises { list ->
+        val to = index + delta
+        if (index !in list.indices || to !in list.indices) {
+            null
+        } else {
+            list.toMutableList().apply { add(to, removeAt(index)) }
+        }
+    }
+
+    /** Applies a change to the list of exercises; [change] returns null when nothing changes. */
+    private fun changeExercises(change: (List<ExerciseLog>) -> List<ExerciseLog>?) {
+        val updated = change(_uiState.value.exercises) ?: return
         _uiState.update { state ->
-            state.touched(clock()).copy(
-                exercises = state.exercises.filterIndexed { i, _ -> i != index },
-                addedExerciseIds = state.addedExerciseIds - target.exercise.id,
-                exercisesChanged = true,
-                error = null,
-            )
+            state.touched(clock()).copy(exercises = updated, exercisesChanged = true, error = null)
         }
         persist()
     }

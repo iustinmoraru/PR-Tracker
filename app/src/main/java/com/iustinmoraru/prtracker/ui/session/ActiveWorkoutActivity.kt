@@ -37,6 +37,7 @@ class ActiveWorkoutActivity : ThemedActivity() {
             hintsFor = viewModel::hintsFor,
             addExercise = viewModel::addExercise,
             removeExercise = viewModel::removeExercise,
+            moveExercise = viewModel::moveExercise,
             deleteCustomExercise = viewModel::onDeleteCustomExercise,
             requestFinish = viewModel::pause,
             resume = viewModel::resume,

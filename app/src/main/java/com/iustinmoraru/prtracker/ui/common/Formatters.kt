@@ -15,6 +15,10 @@ object Format {
     fun weight(kg: Double): String =
         if (kg % 1.0 == 0.0) kg.toLong().toString() else String.format(romanian, "%.1f", kg)
 
+    /** Up to two decimals, without trailing zeros: 30.0 → "30", 12.5 → "12,5", 12.25 → "12,25". */
+    fun decimal(value: Double): String =
+        java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',')
+
     /** Training time: "45 min", "4h", "5h 30m" (short enough for a small card). */
     fun duration(minutes: Int): String {
         if (minutes < 60) return "$minutes min"

@@ -45,7 +45,7 @@ data class Exercise(
     val reps: Int,
     val weightKg: Double,
     val setEntries: List<SetEntry> = emptyList(),
-    val durationMinutes: Int = 0,
+    val durationMinutes: Double = 0.0,
     val distanceKm: Double = 0.0,
 ) {
     val isCardio: Boolean
@@ -72,7 +72,7 @@ data class Exercise(
         }
 
         /** Builds a performed cardio exercise (one "set" holding the duration and distance). */
-        fun performedCardio(base: Exercise, minutes: Int, distanceKm: Double): Exercise =
+        fun performedCardio(base: Exercise, minutes: Double, distanceKm: Double): Exercise =
             base.copy(sets = 1, reps = 0, weightKg = 0.0, setEntries = emptyList(), durationMinutes = minutes, distanceKm = distanceKm)
     }
 }

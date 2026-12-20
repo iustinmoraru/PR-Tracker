@@ -124,7 +124,7 @@ class ActiveSessionStore(context: Context) {
                 sets = json.optInt("sets", 1),
                 reps = json.optInt("reps", 0),
                 weightKg = json.optDouble("weightKg", 0.0),
-                durationMinutes = json.optInt("durationMinutes", 0),
+                durationMinutes = json.optDouble("durationMinutes", 0.0),
                 distanceKm = json.optDouble("distanceKm", 0.0),
                 setEntries = List(entries.length()) { i ->
                     val set = entries.getJSONObject(i)
