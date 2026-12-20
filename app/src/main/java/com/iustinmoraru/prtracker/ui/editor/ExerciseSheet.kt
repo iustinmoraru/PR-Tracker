@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.AlertDialog
@@ -67,6 +69,9 @@ import java.util.Locale
 private const val WEIGHT_STEP = 2.5
 private const val MAX_WEIGHT = 500.0
 
+/** How many exercises of a category are listed before the "Show more" button. */
+private const val COLLAPSED_COUNT = 4
+
 /**
  * Bottom sheet for adding an exercise (or editing one, when [initial] is set).
  *
@@ -100,9 +105,19 @@ fun ExerciseSheet(
     var weight by rememberSaveable { mutableDoubleStateOf(initial?.weightKg ?: 0.0) }
     var showError by rememberSaveable { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<LibraryExercise?>(null) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
 
     val category = categories[categoryIndex]
-    val items = library.filter { it.category == category }
+    val allItems = library.filter { it.category == category }
+    // Only the first few exercises are listed until "Show more" is pressed. The selected one is
+    // always kept visible, even when it sits further down the list.
+    val items = if (showAll || allItems.size <= COLLAPSED_COUNT) {
+        allItems
+    } else {
+        val head = allItems.take(COLLAPSED_COUNT)
+        val selected = allItems.firstOrNull { it.name == selectedName }
+        if (selected == null || selected in head) head else head + selected
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -143,6 +158,7 @@ fun ExerciseSheet(
                         onClick = {
                             categoryIndex = index
                             selectedName = null
+                            showAll = false
                             showError = false
                         },
                         modifier = Modifier.weight(1f),
@@ -175,6 +191,28 @@ fun ExerciseSheet(
                         }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
+                }
+            }
+            if (allItems.size > COLLAPSED_COUNT) {
+                TextButton(
+                    onClick = { showAll = !showAll },
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+                ) {
+                    Text(
+                        text = if (showAll) {
+                            stringResource(R.string.home_history_show_less)
+                        } else {
+                            stringResource(R.string.home_history_show_more, allItems.size - items.size)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.accentText,
+                    )
+                    Icon(
+                        imageVector = if (showAll) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = colors.accentText,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
                 }
             }
 
